@@ -1,0 +1,1321 @@
+// ===================================
+// DATABASE CATATAN TRANSFER
+// ===================================
+
+let dbTransfer;
+let catatanAktif = null;
+
+
+// ===================================
+// BUKA DATABASE
+// ===================================
+
+function bukaDatabaseTransfer() {
+
+  return new Promise((resolve, reject) => {
+
+    const request = indexedDB.open("DatabaseTransfer", 1);
+
+    request.onupgradeneeded = function(e) {
+
+      const db = e.target.result;
+
+      if (!db.objectStoreNames.contains("catatan")) {
+
+        db.createObjectStore("catatan", {
+          keyPath: "id",
+          autoIncrement: true
+        });
+
+      }
+
+    };
+
+    request.onsuccess = function(e) {
+
+      dbTransfer = e.target.result;
+
+      dbTransfer.onversionchange = function() {
+        dbTransfer.close();
+      };
+
+      console.log("Database Transfer berhasil dibuka");
+
+      resolve(dbTransfer);
+
+    };
+
+    request.onerror = function(e) {
+
+      console.error("Database gagal dibuka:", e.target.error);
+
+      reject(e.target.error);
+
+    };
+
+  });
+
+}
+
+
+// ===================================
+// SIMPAN CATATAN KE INDEXEDDB
+// ===================================
+
+function simpanCatatan(data) {
+
+  return new Promise((resolve, reject) => {
+
+    if (!dbTransfer) {
+      reject(new Error("Database belum siap"));
+      return;
+    }
+
+    const tx = dbTransfer.transaction("catatan", "readwrite");
+
+    const store = tx.objectStore("catatan");
+
+    const request = data.id
+      ? store.put(data)
+      : store.add(data);
+
+    request.onsuccess = function() {
+
+      if (!data.id) {
+        data.id = request.result;
+      }
+
+    };
+
+    tx.oncomplete = function() {
+
+      console.log("Catatan berhasil disimpan:", data.id);
+
+      resolve(data.id);
+
+    };
+
+    tx.onerror = function() {
+      reject(tx.error);
+    };
+
+    tx.onabort = function() {
+      reject(tx.error || new Error("Penyimpanan dibatalkan"));
+    };
+
+  });
+
+}
+
+
+// ===================================
+// AMBIL SEMUA CATATAN
+// ===================================
+
+function ambilSemuaCatatan() {
+
+  return new Promise((resolve, reject) => {
+
+    const tx = dbTransfer.transaction("catatan", "readonly");
+
+    const store = tx.objectStore("catatan");
+
+    const request = store.getAll();
+
+    request.onsuccess = () => resolve(request.result);
+
+    request.onerror = () => reject(request.error);
+
+  });
+
+}
+
+
+// ===================================
+// AMBIL SATU CATATAN
+// ===================================
+
+function ambilCatatan(id) {
+
+  return new Promise((resolve, reject) => {
+
+    const tx = dbTransfer.transaction("catatan", "readonly");
+
+    const store = tx.objectStore("catatan");
+
+    const request = store.get(id);
+
+    request.onsuccess = () => resolve(request.result);
+
+    request.onerror = () => reject(request.error);
+
+  });
+
+}
+
+
+// ===================================
+// HAPUS CATATAN DARI DATABASE
+// ===================================
+
+function hapusCatatanDB(id) {
+
+  return new Promise((resolve, reject) => {
+
+    const tx = dbTransfer.transaction("catatan", "readwrite");
+
+    const store = tx.objectStore("catatan");
+
+    store.delete(id);
+
+    tx.oncomplete = () => resolve();
+
+    tx.onerror = () => reject(tx.error);
+
+    tx.onabort = () => reject(tx.error);
+
+  });
+
+}
+
+
+// ===================================
+// VARIABEL CATATAN AKTIF
+// ===================================
+
+
+// ===================================
+// FORMAT RUPIAH
+// ===================================
+
+function formatRupiah(angka) {
+
+  return "Rp" + Number(angka).toLocaleString("id-ID");
+
+}
+
+
+// ===================================
+// FORMAT JUDUL CATATAN
+// ===================================
+// ===================================
+// FORMAT JUDUL CATATAN
+// ===================================
+
+function buatJudulCatatan(tanggal = new Date()) {
+  
+  const hari = tanggal.toLocaleDateString("id-ID", {
+    weekday: "long"
+  });
+  
+  const tgl = tanggal.getDate();
+  
+  const bulan = tanggal.toLocaleDateString("id-ID", {
+    month: "long"
+  });
+  
+  const tahun = tanggal.getFullYear();
+  
+  const jam = tanggal.toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+  
+  const kapital = teks =>
+    teks.charAt(0).toUpperCase() + teks.slice(1);
+  
+  return `Transfer Hari ${kapital(hari)}, ${tgl} ${kapital(bulan)} ${tahun}, ${jam}`;
+  
+}
+
+// ===================================
+// BUAT JUDUL CATATAN UNIK
+// ===================================
+
+async function buatJudulCatatanUnik(tanggal, tanggalObjek) {
+  
+  const semuaCatatan = await ambilSemuaCatatan();
+  
+  const catatanTanggalIni = semuaCatatan.filter(
+    item => item.tanggal === tanggal
+  );
+  
+  const judulDasar = buatJudulCatatan(tanggalObjek);
+  
+  if (catatanTanggalIni.length === 0) {
+    return judulDasar;
+  }
+  
+  let nomor = catatanTanggalIni.length + 1;
+  
+  let judulBaru = `${judulDasar} (${nomor})`;
+  
+  const judulTersimpan = semuaCatatan.map(item => item.judul);
+  
+  while (judulTersimpan.includes(judulBaru)) {
+    
+    nomor++;
+    
+    judulBaru = `${judulDasar} (${nomor})`;
+    
+  }
+  
+  return judulBaru;
+  
+}
+
+
+// ===================================
+// SIMPAN CATATAN AKTIF
+// ===================================
+
+async function simpanCatatanAktif() {
+
+  if (!catatanAktif) return;
+
+  try {
+
+    await simpanCatatan(catatanAktif);
+
+    console.log("Catatan aktif tersimpan:", catatanAktif.id);
+
+  } catch(error) {
+
+    console.error("Gagal menyimpan catatan:", error);
+
+    alert("Gagal menyimpan catatan!");
+
+    throw error;
+
+  }
+
+}
+
+
+// ===================================
+// BUKA CATATAN TERAKHIR
+// ===================================
+
+async function bukaCatatanTerakhir() {
+
+  const semuaCatatan = await ambilSemuaCatatan();
+
+  if (semuaCatatan.length > 0) {
+
+    // Ambil catatan dengan ID terbesar
+    semuaCatatan.sort((a, b) => b.id - a.id);
+
+    catatanAktif = semuaCatatan[0];
+
+    // Pastikan struktur transaksi tersedia
+    if (!Array.isArray(catatanAktif.transaksi)) {
+      catatanAktif.transaksi = [];
+    }
+
+    // Hitung ulang total
+    hitungTotal();
+
+    // Simpan kembali data yang sudah diperbaiki
+    await simpanCatatanAktif();
+
+  } else {
+
+    // Buat catatan pertama
+    const sekarang = new Date();
+
+    const tanggal = [
+      sekarang.getFullYear(),
+      String(sekarang.getMonth() + 1).padStart(2, "0"),
+      String(sekarang.getDate()).padStart(2, "0")
+    ].join("-");
+
+    catatanAktif = {
+      judul: buatJudulCatatan(sekarang),
+      tanggal: tanggal,
+      transaksi: [],
+      total: 0
+    };
+
+    // Langsung simpan ke IndexedDB
+    await simpanCatatanAktif();
+
+  }
+
+  // Tampilkan judul
+  document.getElementById("judulCatatan").value =
+    catatanAktif.judul;
+
+  // Tampilkan transaksi
+  hitungTotal();
+
+  renderTransaksi();
+
+}
+
+// ===================================
+// BUAT CATATAN BARU
+// ===================================
+
+async function buatCatatanBaru() {
+  
+  if (!confirm("Simpan catatan ini dan buat catatan baru?")) {
+    return;
+  }
+  
+  try {
+    
+    // Simpan catatan yang sedang aktif
+    await simpanCatatanAktif();
+    
+    // Ambil tanggal sekarang
+    const sekarang = new Date();
+    
+    const tanggal = [
+      sekarang.getFullYear(),
+      String(sekarang.getMonth() + 1).padStart(2, "0"),
+      String(sekarang.getDate()).padStart(2, "0")
+    ].join("-");
+    
+    // Buat catatan baru
+    catatanAktif = {
+      judul: await buatJudulCatatanUnik(sekarang),
+      tanggal: tanggal,
+      transaksi: [],
+      total: 0
+    };
+    
+    // Simpan catatan baru
+    await simpanCatatanAktif();
+    
+    // Tampilkan judul baru
+    document.getElementById("judulCatatan").value =
+      catatanAktif.judul;
+    
+    // Kosongkan daftar transaksi
+    hitungTotal();
+    
+    renderTransaksi();
+    
+    // Kosongkan input nominal
+    document.getElementById("inputNominal").value = "";
+    
+    alert("Catatan baru berhasil dibuat!");
+    
+  } catch (error) {
+    
+    console.error("Gagal membuat catatan baru:", error);
+    
+    alert("Gagal membuat catatan baru!");
+    
+  }
+  
+}
+
+
+// ===================================
+// TAMBAH TRANSAKSI
+// ===================================
+
+async function tambahTransaksi() {
+
+  const input = document.getElementById("inputNominal");
+
+  const nominal = Number(input.value);
+
+  if (!Number.isFinite(nominal) || nominal <= 0) {
+
+    alert("Masukkan nominal transfer terlebih dahulu!");
+
+    input.focus();
+
+    return;
+
+  }
+
+  if (!catatanAktif) {
+
+    alert("Catatan belum tersedia!");
+
+    return;
+
+  }
+
+  const sekarang = new Date();
+
+  const jam = sekarang.toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+
+  catatanAktif.transaksi.push({
+    jam: jam,
+    nominal: nominal
+  });
+
+  hitungTotal();
+
+  renderTransaksi();
+
+  await simpanCatatanAktif();
+
+  input.value = "";
+
+  input.focus();
+
+}
+
+
+// ===================================
+// HITUNG TOTAL
+// ===================================
+
+function hitungTotal() {
+
+  if (!catatanAktif) return;
+
+  catatanAktif.total = catatanAktif.transaksi.reduce(
+    (total, item) => total + Number(item.nominal),
+    0
+  );
+
+  document.getElementById("totalTransfer").textContent =
+    formatRupiah(catatanAktif.total);
+
+}
+
+
+// ===================================
+// TAMPILKAN TRANSAKSI
+// ===================================
+
+function renderTransaksi() {
+
+  const container = document.getElementById("listTransaksi");
+
+  container.innerHTML = "";
+
+  if (!catatanAktif) return;
+
+  catatanAktif.transaksi.forEach((item, index) => {
+
+    const baris = document.createElement("div");
+    
+    baris.classList.add("baris-item");
+
+    const informasi = document.createElement("div");
+    
+    informasi.classList.add("info");
+
+    const teksJam = document.createElement("span");
+
+    teksJam.innerHTML = `
+      <i class="fa-regular fa-clock"></i>
+      ${item.jam}`
+    ;
+
+    teksJam.style.color = "#718096";
+
+    const teksNominal = document.createElement("strong");
+
+    teksNominal.textContent = formatRupiah(item.nominal);
+
+    informasi.append(teksJam, teksNominal);
+
+    const aksi = document.createElement("div");
+    
+    aksi.classList.add("btn-aksi-item");
+
+    const btnEdit = document.createElement("button");
+    
+    btnEdit.classList.add("btn-edit");
+
+    btnEdit.innerHTML = `
+      <i class="fa-solid fa-pen"></i>
+    `;
+
+    btnEdit.onclick = () => editTransaksi(index);
+
+    const btnHapus = document.createElement("button");
+    
+    btnHapus.classList.add("btn-hapus");
+
+    btnHapus.innerHTML = `
+      <i class="fa-solid fa-trash-can"></i>
+    `;
+
+    btnHapus.onclick = () => hapusTransaksi(index);
+
+    aksi.append(btnEdit, btnHapus);
+
+    baris.append(informasi, aksi);
+
+    container.appendChild(baris);
+
+  });
+
+}
+
+
+// ===================================
+// EDIT TRANSAKSI
+// ===================================
+
+async function editTransaksi(index) {
+
+  const transaksi = catatanAktif.transaksi[index];
+
+  const nominalBaru = prompt(
+    "Masukkan nominal baru:",
+    transaksi.nominal
+  );
+
+  if (nominalBaru === null) return;
+
+  const nominal = Number(nominalBaru);
+
+  if (!Number.isFinite(nominal) || nominal <= 0) {
+
+    alert("Nominal tidak valid!");
+
+    return;
+
+  }
+
+  transaksi.nominal = nominal;
+
+  hitungTotal();
+
+  renderTransaksi();
+
+  await simpanCatatanAktif();
+
+}
+
+
+// ===================================
+// HAPUS TRANSAKSI
+// ===================================
+
+async function hapusTransaksi(index) {
+
+  if (!confirm("Hapus transaksi ini?")) return;
+
+  catatanAktif.transaksi.splice(index, 1);
+
+  hitungTotal();
+
+  renderTransaksi();
+
+  await simpanCatatanAktif();
+
+}
+
+// ===================================
+// TAMPILKAN DAFTAR CATATAN
+// ===================================
+
+// ===================================
+// TAMPILKAN DAFTAR CATATAN
+// ===================================
+
+async function tampilkanDaftarCatatan() {
+  
+  const modal = document.getElementById("modalDaftarCatatan");
+  const container = document.getElementById("listDaftarCatatan");
+  
+  container.innerHTML = "";
+  
+  try {
+    
+    const semuaCatatan = await ambilSemuaCatatan();
+    
+    semuaCatatan.sort((a, b) => b.id - a.id);
+    
+    if (semuaCatatan.length === 0) {
+      
+      container.innerHTML = `
+        <div class="daftar-kosong">
+          <i class="fa-solid fa-folder-open fa-2x"></i>
+          <p>Belum ada catatan tersimpan.</p>
+        </div>
+      `;
+      
+    } else {
+      
+      semuaCatatan.forEach(catatan => {
+        
+        const item = document.createElement("div");
+        item.className = "item-daftar-catatan";
+        
+        const informasi = document.createElement("div");
+        informasi.className = "info-daftar-catatan";
+        
+        const judul = document.createElement("h4");
+        judul.textContent = catatan.judul;
+        
+        const jumlah = document.createElement("p");
+        jumlah.textContent =
+          `${(catatan.transaksi || []).length} transaksi`;
+        
+        const total = document.createElement("strong");
+        total.textContent = formatRupiah(catatan.total || 0);
+        
+        informasi.append(judul, jumlah, total);
+        
+        const btnHapus = document.createElement("button");
+        btnHapus.className = "btn-hapus-catatan";
+        btnHapus.innerHTML = `
+          <i class="fa-solid fa-trash-can"></i>
+        `;
+        
+        btnHapus.title = "Hapus catatan";
+        
+        // Buka catatan
+        item.addEventListener("click", () => {
+          bukaCatatanPilihan(catatan.id);
+        });
+        
+        // Hapus catatan
+        btnHapus.addEventListener("click", e => {
+          
+          e.stopPropagation();
+          
+          hapusCatatanPilihan(catatan.id);
+          
+        });
+        
+        item.append(informasi, btnHapus);
+        
+        container.appendChild(item);
+        
+      });
+      
+    }
+    
+    modal.classList.add("aktif");
+    
+  } catch (error) {
+    
+    console.error("Gagal menampilkan daftar:", error);
+    
+    alert("Gagal memuat daftar catatan.");
+    
+  }
+  
+}
+
+// ===================================
+// BUKA CATATAN PILIHAN
+// ===================================
+
+async function bukaCatatanPilihan(id) {
+  
+  try {
+    
+    const catatan = await ambilCatatan(id);
+    
+    if (!catatan) {
+      alert("Catatan tidak ditemukan!");
+      return;
+    }
+    
+    catatanAktif = catatan;
+    
+    if (!Array.isArray(catatanAktif.transaksi)) {
+      catatanAktif.transaksi = [];
+    }
+    
+    hitungTotal();
+    
+    document.getElementById("judulCatatan").value =
+      catatanAktif.judul;
+    
+    document.getElementById("inputNominal").value = "";
+    
+    renderTransaksi();
+    
+    await simpanCatatanAktif();
+    
+    document.getElementById("modalDaftarCatatan")
+      .classList.remove("aktif");
+    
+  } catch (error) {
+    
+    console.error("Gagal membuka catatan:", error);
+    
+    alert("Gagal membuka catatan.");
+    
+  }
+  
+}
+
+// ===================================
+// HAPUS CATATAN PILIHAN
+// ===================================
+
+async function hapusCatatanPilihan(id) {
+  
+  if (!confirm("Apakah kamu yakin ingin menghapus catatan ini beserta seluruh transaksinya?")) {
+    return;
+  }
+  
+  try {
+    
+    // Hapus dari IndexedDB
+    await hapusCatatanDB(id);
+    
+    // Jika catatan yang dihapus sedang aktif
+    if (catatanAktif && catatanAktif.id === id) {
+      
+      const semuaCatatan = await ambilSemuaCatatan();
+      
+      semuaCatatan.sort((a, b) => b.id - a.id);
+      
+      if (semuaCatatan.length > 0) {
+        
+        catatanAktif = semuaCatatan[0];
+        
+        document.getElementById("judulCatatan").value =
+          catatanAktif.judul;
+        
+        document.getElementById("inputNominal").value = "";
+        
+        hitungTotal();
+        
+        renderTransaksi();
+        
+      } else {
+        
+        await buatCatatanBaruTanpaKonfirmasi();
+        
+      }
+      
+    }
+    
+    // Perbarui daftar
+    await tampilkanDaftarCatatan();
+    
+  } catch (error) {
+    
+    console.error("Gagal menghapus catatan:", error);
+    
+    alert("Gagal menghapus catatan!");
+    
+  }
+  
+}
+
+// ===================================
+// BUAT CATATAN BARU TANPA KONFIRMASI
+// ===================================
+
+async function buatCatatanBaruTanpaKonfirmasi() {
+  
+  const sekarang = new Date();
+  
+  const tanggal = [
+    sekarang.getFullYear(),
+    String(sekarang.getMonth() + 1).padStart(2, "0"),
+    String(sekarang.getDate()).padStart(2, "0")
+  ].join("-");
+  
+  catatanAktif = {
+    judul: buatJudulCatatan(sekarang),
+    tanggal: tanggal,
+    transaksi: [],
+    total: 0
+  };
+  
+  await simpanCatatanAktif();
+  
+  document.getElementById("judulCatatan").value =
+    catatanAktif.judul;
+  
+  document.getElementById("inputNominal").value = "";
+  
+  hitungTotal();
+  
+  renderTransaksi();
+  
+}
+
+async function bagikanCatatan() {
+  
+  if (!catatanAktif) return;
+  
+  if (!catatanAktif.transaksi || catatanAktif.transaksi.length === 0) {
+    alert("Belum ada transaksi untuk dibagikan.");
+    return;
+  }
+  
+  const daftarTransaksi = catatanAktif.transaksi.map((item, index) => {
+    const barisItem = (index + 1) + ". `" + item.jam.replace(/\./g, ":") + "`   ```" + formatRupiah(item.nominal) + "```";
+    return barisItem;
+  }).join("\n");
+  
+  const judul = catatanAktif.judul.split(", ");
+  
+  if (judul.length < 3) {
+    alert("Format judul salah!");
+    return;
+  }
+  
+  const waktuCatatan = judul[1] + " - " + judul[2].replace(".", ":");
+  
+  let pesan = `*Laporan ${judul[0]}*\n`;
+  pesan += "```" + waktuCatatan + "```\n";
+  
+  pesan += "```----------------------------```\n";
+  
+  pesan += `${daftarTransaksi}`;
+    
+  if (catatanAktif.transaksi.length > 1) {
+    pesan += "\n```-------------------------- +```\n";
+    pesan += "*Total Transfer* ```" + formatRupiah(catatanAktif.total) + "```\n\n";
+  } else {
+    pesan += "\n```----------------------------```\n\n";
+  }
+  
+  pesan += "_Dibuat dan dikirim via *APP CNT*_\n";
+  pesan += "_https://arnadi86.github.io/app-cnt/_";
+      
+  try {
+        
+    if (navigator.share) {
+      await navigator.share({
+        title: catatanAktif.judul,
+        text: pesan
+      });
+    } else {
+      window.open(
+        "https://wa.me/?text=" + encodeURIComponent(pesan),
+        "_blank"
+      );
+    }
+        
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      alert("Gagal membagikan catatan.");
+    }
+  }
+}
+
+
+// ===================================
+// INISIALISASI APLIKASI
+// ===================================
+
+document.addEventListener("DOMContentLoaded", async function() {
+
+  try {
+
+    // Buka database
+    await bukaDatabaseTransfer();
+
+    // Buka catatan terakhir
+    await bukaCatatanTerakhir();
+    
+    // ===================================
+    // MENU DROPDOWN
+    // ===================================
+    
+    const btnMenu = document.getElementById("btnMenu");
+    const dropdownMenu = document.getElementById("dropdownMenu");
+  
+    // Buka / tutup menu
+    btnMenu.addEventListener("click", function(e) {
+      
+      e.stopPropagation();
+      
+      dropdownMenu.classList.toggle("aktif");
+      
+    });
+  
+    // Tutup jika klik di luar menu
+    document.addEventListener("click", function(e) {
+      
+      if (!e.target.closest(".menu-wrapper")) {
+        dropdownMenu.classList.remove("aktif");
+      }
+      
+    });
+  
+    // Tombol daftar catatan
+    document.getElementById("btnDaftarCatatan").addEventListener("click", function() {
+    
+      dropdownMenu.classList.remove("aktif");
+      
+      tampilkanDaftarCatatan();
+      
+    });
+    
+    document.getElementById("btnTutupDaftar").addEventListener("click", function() {
+    
+      document.getElementById("modalDaftarCatatan")
+        .classList.remove("aktif");
+      
+    });
+  
+    // Tombol tentang aplikasi
+    document.getElementById("btnTentang").addEventListener("click", function() {
+      
+      dropdownMenu.classList.remove("aktif");
+      
+      // Nanti kita buat modal tentang aplikasi
+      
+    });
+
+    // Pasang event tombol setelah database siap
+    document.getElementById("btnTambah").addEventListener("click", tambahTransaksi);
+
+    console.log("Aplikasi siap digunakan");
+    
+    document.getElementById("btnCatatanBaru").addEventListener("click", buatCatatanBaru);
+
+    // Simpan perubahan judul catatan
+    document.getElementById("judulCatatan").addEventListener("change", async function() {
+        
+      if (!catatanAktif) return;
+        
+      const judulBaru = this.value.trim();
+        
+      if (!judulBaru) {
+      
+        this.value = catatanAktif.judul;
+          
+        alert("Judul catatan tidak boleh kosong!");
+          
+        return;
+          
+      }
+    
+      catatanAktif.judul = judulBaru;
+      
+      await simpanCatatanAktif();
+      
+    });
+    
+    
+    const inputJudul = document.getElementById("judulCatatan");
+    
+    document.getElementById("btnEdit").addEventListener("click", function() {
+      
+      inputJudul.disabled = false;
+      inputJudul.focus();
+      inputJudul.select();
+      
+    });
+    
+    inputJudul.addEventListener("focusout", function() {
+      inputJudul.disabled = true;
+    });
+    
+    document.getElementById("btnHapus").addEventListener("click", async function() {
+  
+      if (!catatanAktif) return;
+      
+      await hapusCatatanPilihan(catatanAktif.id);
+      
+    });
+    
+    
+    
+    document.getElementById("btnBagikan").addEventListener("click", bagikanCatatan);
+
+  } catch(error) {
+
+    console.error("Inisialisasi gagal:", error);
+
+    alert("Aplikasi gagal dibuka. Periksa koneksi database.");
+
+  }
+
+});
+
+/* =================================
+   INSTAL APLIKASI APP CNT
+================================= */
+
+const btnInstal = document.getElementById("btnInstal");
+
+let promptInstal = null;
+
+// Tangkap permintaan instalasi dari browser
+window.addEventListener("beforeinstallprompt", function(e) {
+  
+  e.preventDefault();
+  
+  promptInstal = e;
+  
+  btnInstal.style.display = "flex";
+  
+});
+
+// Deteksi perangkat iOS
+function deteksiPerangkatIOS() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
+// Deteksi aplikasi sudah terinstal
+function sudahTerinstal() {
+  return window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+}
+
+// Klik tombol instal
+btnInstal.addEventListener("click", async function() {
+  
+  if (sudahTerinstal()) {
+    
+    alertCustom(
+      "APP CNT Sudah Terpasang",
+      "APP CNT sudah tersedia di perangkat Anda.",
+      false,
+      "info"
+    );
+    
+    return;
+  }
+  
+  if (deteksiPerangkatIOS()) {
+    
+    alertCustom(
+      "Instal APP CNT di iPhone",
+      "1. Buka menu Bagikan di Safari.\n\n2. Pilih Tambahkan ke Layar Utama.\n\n3. Aktifkan Buka sebagai App jika tersedia.\n\n4. Tekan Tambahkan.",
+      false,
+      "info"
+    );
+    
+    return;
+  }
+  
+  if (!promptInstal) {
+    
+    alertCustom(
+      "Instal APP CNT",
+      "Silakan gunakan menu instalasi pada browser Anda.",
+      false,
+      "info"
+    );
+    
+    return;
+  }
+  
+  promptInstal.prompt();
+  
+  const hasil = await promptInstal.userChoice;
+  
+  promptInstal = null;
+  
+  if (hasil.outcome === "accepted") {
+    btnInstal.style.display = "none";
+  }
+  
+});
+
+// Deteksi aplikasi berhasil diinstal
+window.addEventListener("appinstalled", function() {
+  
+  btnInstal.style.display = "none";
+  
+  alertCustom(
+    "Instalasi Berhasil",
+    "APP CNT berhasil dipasang di perangkat Anda!",
+    false,
+    "berhasil"
+  );
+  
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      const registrasi = await navigator.serviceWorker.register("./sw.js");
+      
+      console.log("Service Worker berhasil didaftarkan!");
+      
+      let modalPembaruanMuncul = false;
+      let sudahReload = false;
+      
+      // Mengambil identitas versi Service Worker
+      function ambilVersi(sw) {
+        return new Promise(resolve => {
+          if (!sw) return resolve(null);
+          
+          const kanal = new MessageChannel();
+          
+          kanal.port1.onmessage = event => {
+            resolve(event.data);
+            kanal.port1.close();
+          };
+          
+          sw.postMessage("CEK_VERSI", [kanal.port2]);
+          
+          setTimeout(() => resolve(null), 2000);
+        });
+      }
+      
+      // Menawarkan pembaruan
+      async function tawarkanPembaruan(swBaru) {
+        if (modalPembaruanMuncul || !swBaru) return;
+        
+        const versiBaru = await ambilVersi(swBaru);
+        if (!versiBaru) return;
+        
+        const versiDitawarkan =
+          localStorage.getItem("kalbeVersiDitawarkan");
+        
+        const tanggalDitolak =
+          localStorage.getItem("kalbeTanggalDitolak");
+        
+        const hariIni = new Date().toLocaleDateString("en-CA");
+        
+        // Versi berbeda berarti pembaruan baru
+        const pembaruanBaru = versiDitawarkan !== versiBaru;
+        
+        // Jika versi sama dan sudah ditolak hari ini, jangan tampilkan
+        if (
+          !pembaruanBaru &&
+          tanggalDitolak === hariIni
+        ) {
+          return;
+        }
+        
+        modalPembaruanMuncul = true;
+        
+        localStorage.setItem("kalbeVersiDitawarkan", versiBaru);
+        
+        const konfirmasi = await alertCustom(
+          "Pembaruan Tersedia",
+          "Versi terbaru App Kalbe v1.0.1 sudah tersedia. Apakah Anda ingin memperbarui aplikasi sekarang?",
+          true,
+          "konfirmasi",
+          "Perbarui",
+          "Nanti Saja"
+        );
+        
+        modalPembaruanMuncul = false;
+        
+        if (konfirmasi) {
+          localStorage.removeItem("kalbeTanggalDitolak");
+          swBaru.postMessage("AKTIFKAN_UPDATE");
+        } else {
+          localStorage.setItem("kalbeTanggalDitolak", hariIni);
+        }
+      }
+      
+      // Periksa pembaruan yang sudah menunggu
+      if (registrasi.waiting) {
+        await tawarkanPembaruan(registrasi.waiting);
+      }
+      
+      // Periksa pembaruan dari server
+      await registrasi.update();
+      
+      // Pantau Service Worker baru
+      registrasi.addEventListener("updatefound", () => {
+        const swBaru = registrasi.installing;
+        
+        if (!swBaru) return;
+        
+        swBaru.addEventListener("statechange", () => {
+          if (
+            swBaru.state === "installed" &&
+            navigator.serviceWorker.controller
+          ) {
+            tawarkanPembaruan(swBaru);
+          }
+        });
+      });
+      
+      // Pantau aktivasi versi baru
+      navigator.serviceWorker.addEventListener(
+        "controllerchange",
+        () => {
+          if (sudahReload) return;
+          
+          sudahReload = true;
+          window.location.reload();
+        }
+      );
+      
+    } catch (error) {
+      console.error("Service Worker gagal:", error);
+    }
+  });
+}
+
+// =================================
+// CUSTOM ALERT APP KALBE
+// =================================
+
+function alertCustom(
+  judul,
+  pesan,
+  konfirmasi = false,
+  jenis = "info",
+  teksTombolOK = null,
+  teksTombolBatal = null
+) {
+  
+  return new Promise(resolve => {
+    
+    // Simpan fungsi penyelesaian
+    alertSelesai = resolve;
+    
+    const ikon = {
+      info: "fa-circle-info",
+      berhasil: "fa-circle-check",
+      peringatan: "fa-triangle-exclamation",
+      error: "fa-circle-xmark",
+      hapus: "fa-trash-can",
+      konfirmasi: "fa-circle-question"
+    };
+    
+    alertJudul.textContent = judul;
+    alertPesan.textContent = pesan;
+    
+    alertIcon.className = `alert-icon ${jenis}`;
+    alertIcon.innerHTML = `
+      <i class="fa-solid ${ikon[jenis] || ikon.info}"></i>
+    `;
+    
+    // Atur tombol
+    btnAlertBatal.style.display = konfirmasi ? "block" : "none";
+    
+    btnAlertOK.textContent =
+      teksTombolOK || (konfirmasi ? "Lanjut" : "Mengerti");
+    
+    btnAlertBatal.textContent =
+      teksTombolBatal || "Batal";
+    
+    btnAlertOK.style.background =
+      jenis === "hapus" ? "#dc2626" : "#1688c9";
+    
+    modalAlert.classList.add("aktif");
+  });
+}
+
+// Tombol OK
+btnAlertOK.addEventListener("click", function() {
+  if (!alertSelesai) return;
+  
+  const selesai = alertSelesai;
+  alertSelesai = null;
+  
+  modalAlert.classList.remove("aktif");
+  selesai(true);
+});
+
+// Tombol Batal
+btnAlertBatal.addEventListener("click", function() {
+  if (!alertSelesai) return;
+  
+  const selesai = alertSelesai;
+  alertSelesai = null;
+  
+  modalAlert.classList.remove("aktif");
+  selesai(false);
+});

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>APP CNT</title>
+    <meta name="theme-color" content="#1688c9">
+    <meta name="description" content="App CNT - Aplikasi pencatatan laporan nominal transfer harian yang praktis, mudah digunakan. Data dikelola dan disimpan secara lokal di perangkat.">
+    <link rel="icon" type="image/png" sizes="48x48" href="./icons/icon-48.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="./icons/icon-96.png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="APP CNT">
+    <meta property="og:description" content="App CNT - Aplikasi pencatatan laporan nominal transfer harian yang praktis, mudah digunakan. Data dikelola dan disimpan secara lokal di perangkat.">
+    <meta property="og:url" content="https://arnadi86.github.io/app-cnt/">
+    <meta property="og:image" content="https://arnadi86.github.io/app-cnt/og-pw-cnt.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./fonts/css/all.min.css">
+  </head>
+
+<body>
+
+<header class="header">
+  
+  <h2>APP CNT</h2>
+  
+  <button id="btnInstal" type="button" class="btn-instal">
+    <i class="fa-solid fa-download"></i>
+    Instal
+  </button>
+  
+  <div class="menu-wrapper">
+    
+    <button id="btnMenu">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    
+    <div id="dropdownMenu" class="dropdown-menu">
+      
+      <button id="btnDaftarCatatan">
+        <i class="fa-solid fa-book-open"></i>
+        <span>Daftar Catatan</span>
+      </button>
+      
+      <button id="btnTentang">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>Tentang Aplikasi</span>
+      </button>
+      
+      <button id="btnBagikanAplikasi">
+        <i class="fa-solid fa-share-nodes"></i>
+        <span>Bagikan Aplikasi</span>
+      </button>
+      
+      <button id="btnDukunganAnda">
+        <i class="fa-solid fa-heart"></i>
+        <span>Dukungan Anda</span>
+      </button>
+      
+    </div>
+    
+  </div>
+  
+</header>
+
+  <main class="container">
+
+    <section class="form-catatan">
+      <input
+        type="text"
+        id="judulCatatan"
+        placeholder="Nama catatan..."
+        dis
+      >
+
+      <div class="input-group">
+        <input
+          type="number"
+          id="inputNominal"
+          placeholder="Masukkan nominal transfer"
+          inputmode="numeric"
+        >
+
+        <button id="btnTambah">
+          <i class="fa-solid fa-plus"></i>
+          Tambah
+        </button>
+      </div>
+    </section>
+
+    <section class="daftar-transaksi">
+      <div id="listTransaksi"></div>
+    </section>
+
+    <section class="total-container">
+      <span>Total Transfer</span>
+      <strong id="totalTransfer">Rp 0</strong>
+    </section>
+
+    <section class="aksi-container">
+      <button id="btnEdit" type="button">
+        <i class="fa-solid fa-pen-to-square"></i>
+        Edit
+      </button>
+      
+      <button id="btnHapus" type="button">
+        <i class="fa-solid fa-trash-can"></i>
+        Hapus
+      </button>
+      
+      <button id="btnBagikan" type="button">
+        <i class="fa-brands fa-whatsapp"></i>
+        Bagikan WhatsApp
+      </button>
+      
+      <button id="btnCatatanBaru" type="button">
+        <i class="fa-solid fa-plus"></i>
+        Buat Catatan Baru
+      </button>
+    </section>
+
+  </main>
+  
+  <!-- ===================================
+     MODAL DAFTAR CATATAN
+  =================================== -->
+  
+  <div id="modalDaftarCatatan" class="modal-daftar">
+    
+    <div class="modal-daftar-header">
+      
+      <h3>Daftar Catatan</h3>
+      
+      <button id="btnTutupDaftar">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      
+    </div>
+    
+    <div class="modal-daftar-content">
+      
+      <div id="listDaftarCatatan"></div>
+      
+    </div>
+    
+  </div>
+  
+  <!-- ==================================
+     MODAL ALERT CUSTOM
+  ================================== --->
+  <div id="modalAlert" class="modal-alert">
+    <div class="alert-card">
+      
+      <div id="alertIcon" class="alert-icon info">
+        <i class="fa-solid fa-circle-info"></i>
+      </div>
+      
+      <h3 id="alertJudul">Informasi</h3>
+      
+      <div class="alert-pesan-box">
+        <p id="alertPesan">Pesan alert</p>
+      </div>
+      
+      <div class="alert-actions">
+        <button type="button" id="btnAlertBatal">
+          Batal
+        </button>
+        
+        <button type="button" id="btnAlertOK">
+          Mengerti
+        </button>
+      </div>
+      
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+
+</body>
+</html>

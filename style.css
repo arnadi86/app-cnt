@@ -1,0 +1,644 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --warna-utama: #1688c9;
+  --warna-gelap: #1173ad;
+  --warna-bg: #f3f6f9;
+  --warna-teks: #263238;
+  --radius: 12px;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background: var(--warna-bg);
+  color: var(--warna-teks);
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* HEADER */
+
+.header {
+  height: 58px;
+  background: var(--warna-utama);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  box-shadow: 0 2px 8px #0002;
+}
+
+.header h2 {
+  font-size: 18px;
+}
+
+.btn-instal {
+  padding: 4px 8px;
+  height: auto;
+  border: 0;
+  outline: none;
+  cursor: pointer;
+  background: white;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--warna-gelap);
+}
+
+/* ===================================
+   MENU DROPDOWN
+=================================== */
+
+.menu-wrapper {
+  position: relative;
+}
+
+#btnMenu {
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18);
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 15px);
+  right: -10px;
+  width: 210px;
+  padding: 6px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.18);
+  z-index: 9999;
+  
+  display: none;
+}
+
+.dropdown-menu.aktif {
+  display: block;
+}
+
+.dropdown-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dropdown-menu button i {
+  width: 20px;
+  color: #1688c9;
+  font-size: 16px;
+}
+
+.dropdown-menu button:active {
+  background: #eaf5fc;
+}
+
+/* CONTAINER */
+
+.container {
+  height: calc(100dvh - 58px);
+  max-width: 600px;
+  margin: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* FORM CATATAN */
+
+.form-catatan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+input {
+  width: 100%;
+  height: 46px;
+  padding: 0 13px;
+  border: 1px solid #dce3e9;
+  border-radius: var(--radius);
+  background: white;
+  font-size: 15px;
+  outline: none;
+}
+
+input:focus {
+  border-color: var(--warna-utama);
+}
+
+.input-group {
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: bold;
+  height: 46px;
+  white-space: nowrap;
+}
+
+#btnTambah {
+  background: var(--warna-utama);
+  color: white;
+  padding: 0 15px;
+}
+
+.baris-item {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:12px 4px;
+  border-bottom:1px solid #eee;
+}
+
+.info {
+  display:flex;
+  flex:1;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  font-size:14px;
+}
+
+.btn-aksi-item {
+  display: flex;
+  gap: 5px;
+}
+
+.btn-edit,
+.btn-hapus {
+  height: 30px;
+  width: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  background: #e8f3fb;
+  border-radius: 8px;
+}
+
+.btn-hapus {
+  background: #ffeded;
+}
+
+/* DAFTAR TRANSAKSI */
+
+.daftar-transaksi {
+  flex: 1;
+  min-height: 80px;
+  overflow-y: auto;
+  background: white;
+  border-radius: var(--radius);
+  padding: 12px;
+  border: 10px solid white;
+  border-left: 0;
+  border-right: 0;
+  box-shadow: 0 0 0 1px #e5eaf0;
+}
+
+/* TOTAL */
+
+.total-container {
+  background: white;
+  border-radius: var(--radius);
+  padding: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #e5eaf0;
+}
+
+.total-container span {
+  font-size: 14px;
+  color: #667781;
+}
+
+.total-container strong {
+  font-size: 20px;
+  color: var(--warna-utama);
+}
+
+/* TOMBOL AKSI */
+
+.aksi-container {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.aksi-container button {
+  min-height: 45px;
+  padding: 8px;
+  background: white;
+  color: var(--warna-teks);
+  border: 1px solid #dce3e9;
+}
+
+#btnBagikan {
+  background: #20a85a;
+  color: white;
+  border: none;
+}
+
+#btnCatatanBaru {
+  background: var(--warna-utama);
+  color: white;
+  border: none;
+}
+
+/* SCROLLBAR */
+
+.daftar-transaksi::-webkit-scrollbar {
+  width: 4px;
+}
+
+.daftar-transaksi::-webkit-scrollbar-thumb {
+  background: #cbd5df;
+  border-radius: 10px;
+}
+
+/* ===================================
+   MODAL DAFTAR CATATAN
+=================================== */
+
+.modal-daftar {
+  position: fixed;
+  inset: 0;
+  background: #f5f8fb;
+  z-index: 10000;
+  display: none;
+  flex-direction: column;
+}
+
+.modal-daftar.aktif {
+  display: flex;
+}
+
+.modal-daftar-header {
+  height: 58px;
+  padding: 0 16px;
+  background: #1688c9;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.modal-daftar-header h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.modal-daftar-header button {
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .18);
+  color: white;
+  font-size: 20px;
+}
+
+.modal-daftar-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.item-daftar-catatan {
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .06);
+  cursor: pointer;
+}
+
+.item-daftar-catatan h4 {
+  margin: 0 0 9px;
+  font-size: 14px;
+  color: #334155;
+}
+
+.item-daftar-catatan p {
+  margin: 4px 0;
+  font-size: 12px;
+  color: #718096;
+}
+
+.item-daftar-catatan strong {
+  display: block;
+  margin-top: 9px;
+  color: #1688c9;
+  font-size: 16px;
+}
+
+.daftar-kosong {
+  text-align: center;
+  color: #94a3b8;
+  padding: 50px 15px;
+}
+
+/* ===================================
+   AKSI DAFTAR CATATAN
+=================================== */
+
+.item-daftar-catatan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.info-daftar-catatan {
+  flex: 1;
+  min-width: 0;
+}
+
+.info-daftar-catatan h4 {
+  overflow-wrap: anywhere;
+}
+
+.btn-hapus-catatan {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 9px;
+  background: #fff0f0;
+  color: #dc3545;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+/* MODAL ALERT */
+.modal-alert {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+  z-index: 9999;
+}
+
+.modal-alert.aktif {
+  display: flex;
+}
+
+.alert-card {
+  width: 100%;
+  max-width: 340px;
+  padding: 25px 22px 20px;
+  background: #fff;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+  animation: alertMasuk 0.2s ease;
+}
+
+@keyframes alertMasuk {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.alert-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 15px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.alert-icon.info {
+  color: #1688c9;
+  background: #e0f2fe;
+}
+
+.alert-icon.berhasil {
+  color: #16a34a;
+  background: #dcfce7;
+}
+
+.alert-icon.peringatan {
+  color: #d97706;
+  background: #fef3c7;
+}
+
+.alert-icon.error,
+.alert-icon.hapus {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+.alert-icon.konfirmasi {
+  color: #1688c9;
+  background: #dbeafe;
+}
+
+.alert-card h3 {
+  margin: 0 0 10px;
+  color: #1e293b;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.alert-card .alert-pesan-box {
+  max-height: calc(100dvh - 400px);
+  position: relative;
+  overflow-y: auto;
+}
+
+.alert-card p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.alert-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.alert-actions button {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#btnAlertBatal {
+  display: none;
+  color: #475569;
+  background: #f1f5f9;
+}
+
+#btnAlertOK {
+  color: #fff;
+  background: #1688c9;
+}
+
+#btnAlertOK:active {
+  background: #0874b3;
+}
+
+#btnAlertBatal:active {
+  background: #e2e8f0;
+}
+
+
+/* MODAL TENTANG APLIKASI */
+#modalTentang {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.5);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#modalTentang.aktif {
+  display: flex;
+}
+
+#modalTentang .modal-content {
+  width: 100%;
+  max-width: 380px;
+  background: var(--background);
+  border-radius: 18px;
+  overflow: hidden;
+  animation: munculModal 0.2s ease;
+}
+
+#modalTentang .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 18px;
+  background: var(--biru);
+  color: white;
+}
+
+#modalTentang .modal-header h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+#modalTentang .modal-header button {
+  border: none;
+  background: transparent;
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.tentang-body {
+  padding: 25px 20px 20px;
+  text-align: center;
+}
+
+.logo-tentang img {
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+  border-radius: 20px;
+}
+
+.tentang-body h2 {
+  margin: 12px 0 6px;
+  color: var(--teks);
+  font-size: 22px;
+}
+
+.deskripsi-tentang {
+  margin: 0 auto 22px;
+  max-width: 270px;
+  color: var(--teks);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.info-tentang {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 5px 14px;
+  text-align: left;
+}
+
+.info-tentang div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.info-tentang div:last-child {
+  border-bottom: none;
+}
+
+.info-tentang span {
+  color: var(--teks);
+  opacity: 0.7;
+}
+
+.info-tentang strong {
+  color: var(--teks);
+  text-align: right;
+}
+
+.copyright-tentang {
+  margin: 20px 0 0;
+  color: var(--teks);
+  opacity: 0.6;
+  font-size: 11px;
+}
