@@ -278,13 +278,12 @@ async function simpanCatatanAktif() {
 
     await simpanCatatan(catatanAktif);
 
-    console.log("Catatan aktif tersimpan:", catatanAktif.id);
-
   } catch(error) {
 
-    console.error("Gagal menyimpan catatan:", error);
-
-    alert("Gagal menyimpan catatan!");
+    alertCustom(
+      "Gagal",
+      "Gagal menyimpan catatan!"
+    );
 
     throw error;
 
@@ -359,9 +358,14 @@ async function bukaCatatanTerakhir() {
 
 async function buatCatatanBaru() {
   
-  if (!confirm("Simpan catatan ini dan buat catatan baru?")) {
-    return;
-  }
+  const oke = await alertCustom(
+    "Buat Catatan Baru",
+    "Simpan catatan ini dan buat catatan baru?",
+    true,
+    "konfirmasi"
+  );
+  
+  if (!oke) return;
   
   try {
     
@@ -400,13 +404,19 @@ async function buatCatatanBaru() {
     // Kosongkan input nominal
     document.getElementById("inputNominal").value = "";
     
-    alert("Catatan baru berhasil dibuat!");
+    alertCustom(
+      "Berhasil",
+      "Catatan baru berhasil dibuat!",
+      false,
+      "berhasil"
+    );
     
   } catch (error) {
     
-    console.error("Gagal membuat catatan baru:", error);
-    
-    alert("Gagal membuat catatan baru!");
+    alertCustom(
+      "Gagal",
+      "Gagal membuat catatan baru!"
+    );
     
   }
   
@@ -425,7 +435,12 @@ async function tambahTransaksi() {
 
   if (!Number.isFinite(nominal) || nominal <= 0) {
 
-    alert("Masukkan nominal transfer terlebih dahulu!");
+    const oke = await alertCustom(
+      "Wajib Isi Nominal",
+      "Masukkan nominal transfer terlebih dahulu!"
+    );
+    
+    if (!oke) return;
 
     input.focus();
 
@@ -435,7 +450,10 @@ async function tambahTransaksi() {
 
   if (!catatanAktif) {
 
-    alert("Catatan belum tersedia!");
+    alertCustom(
+      "Catatan Kosong",
+      "Catatan belum tersedia! Mulai untukembuat catatan pertamamu"
+    );
 
     return;
 
@@ -577,7 +595,10 @@ async function editTransaksi(index) {
 
   if (!Number.isFinite(nominal) || nominal <= 0) {
 
-    alert("Nominal tidak valid!");
+    alertCustom(
+      "Tidak Valid",
+      "Nominal tidak valid!"
+    );
 
     return;
 
@@ -599,8 +620,15 @@ async function editTransaksi(index) {
 // ===================================
 
 async function hapusTransaksi(index) {
-
-  if (!confirm("Hapus transaksi ini?")) return;
+  
+  const oke = await alertCustom(
+    "Konfirmasi Hapus",
+    "Yakin ingin hapus transaksi ini?",
+    true,
+    "hapus"
+  );
+  
+  if (!oke) return;
 
   catatanAktif.transaksi.splice(index, 1);
 
@@ -697,10 +725,11 @@ async function tampilkanDaftarCatatan() {
     modal.classList.add("aktif");
     
   } catch (error) {
-    
-    console.error("Gagal menampilkan daftar:", error);
-    
-    alert("Gagal memuat daftar catatan.");
+
+    alertCustom(
+      "Gagal Memnuat",
+      "Gagal memuat daftar catatan."
+    );
     
   }
   
@@ -717,7 +746,10 @@ async function bukaCatatanPilihan(id) {
     const catatan = await ambilCatatan(id);
     
     if (!catatan) {
-      alert("Catatan tidak ditemukan!");
+      alertCustom(
+        "Tidak Ditemukan",
+        "Catatan tidak ditemukan!"
+      );
       return;
     }
     
@@ -745,7 +777,10 @@ async function bukaCatatanPilihan(id) {
     
     console.error("Gagal membuka catatan:", error);
     
-    alert("Gagal membuka catatan.");
+    alertCustom(
+      "Gagal",
+      "Gagal membuka catatan."
+    );
     
   }
   
@@ -757,9 +792,14 @@ async function bukaCatatanPilihan(id) {
 
 async function hapusCatatanPilihan(id) {
   
-  if (!confirm("Apakah kamu yakin ingin menghapus catatan ini beserta seluruh transaksinya?")) {
-    return;
-  }
+  const oke = await alertCustom(
+    "Konfirmasi Penghapusan",
+    "Apakah kamu yakin ingin menghapus catatan ini beserta seluruh transaksinya?",
+    true,
+    "hapus"
+  );
+  
+  if (!oke) return;
   
   try {
     
@@ -801,7 +841,10 @@ async function hapusCatatanPilihan(id) {
     
     console.error("Gagal menghapus catatan:", error);
     
-    alert("Gagal menghapus catatan!");
+    alertCustom(
+      "Gagal",
+      "Gagal menghapus catatan!"
+    );
     
   }
   
@@ -841,12 +884,16 @@ async function buatCatatanBaruTanpaKonfirmasi() {
   
 }
 
+/*
 async function bagikanCatatan() {
   
   if (!catatanAktif) return;
   
   if (!catatanAktif.transaksi || catatanAktif.transaksi.length === 0) {
-    alert("Belum ada transaksi untuk dibagikan.");
+    alertCustom(
+      "Tidak Tersedia",
+      "Belum ada transaksi untuk dibagikan."
+    );
     return;
   }
   
@@ -858,7 +905,10 @@ async function bagikanCatatan() {
   const judul = catatanAktif.judul.split(", ");
   
   if (judul.length < 3) {
-    alert("Format judul salah!");
+    alertCustom(
+      "Format Judul Salah",
+      "Format judul salah mohon untuk dikoreksi kembali!"
+    );
     return;
   }
   
@@ -897,9 +947,224 @@ async function bagikanCatatan() {
         
   } catch (error) {
     if (error.name !== "AbortError") {
-      alert("Gagal membagikan catatan.");
+      alertCustom(
+        "Gagal",
+        "Gagal membagikan catatan."
+      );
     }
   }
+}
+*/
+
+
+async function bagikanCatatan() {
+
+  if (!catatanAktif) return;
+
+  if (!catatanAktif.transaksi || catatanAktif.transaksi.length === 0) {
+    alertCustom(
+      "Tidak Tersedia",
+      "Belum ada transaksi untuk dibagikan."
+    );
+    return;
+  }
+
+  const daftarTransaksi = catatanAktif.transaksi.map((item, index) => {
+    const barisItem = (index + 1) + ". `" + item.jam.replace(/\./g, ":") + "`   ```" + formatRupiah(item.nominal) + "```";
+    return barisItem;
+  }).join("\n");
+
+  const judul = catatanAktif.judul.split(", ");
+
+  if (judul.length < 3) {
+    alertCustom(
+      "Format Judul Salah",
+      "Format judul salah mohon untuk dikoreksi kembali!"
+    );
+    return;
+  }
+
+  const waktuCatatan = judul[1] + " - " + judul[2].replace(".", ":");
+
+  let pesan = `*Laporan ${judul[0]}*\n`;
+  pesan += "```" + waktuCatatan + "```\n";
+
+  pesan += "```-------------------------```\n";
+
+  pesan += `${daftarTransaksi}`;
+
+  if (catatanAktif.transaksi.length > 1) {
+    pesan += "\n```----------------------- +```\n";
+    pesan += "*Total Transfer* ```" + formatRupiah(catatanAktif.total) + "```\n\n";
+  } else {
+    pesan += "\n```-------------------------```\n\n";
+  }
+
+  pesan += "_Dibuat dan dikirim via *APP CNT*_\n";
+  pesan += "_https://arnadi86.github.io/app-cnt/_";
+
+  // ===================================
+  // MEMBUAT DATA JSON
+  // ===================================
+
+  const dataJSON = {
+    aplikasi: "APP CNT",
+    versi: 1,
+    tanggalExport: new Date().toISOString(),
+
+    data: {
+      judul: catatanAktif.judul,
+      tanggal: catatanAktif.tanggal,
+      transaksi: catatanAktif.transaksi.map(item => ({
+        jam: item.jam,
+        nominal: Number(item.nominal)
+      })),
+      total: Number(catatanAktif.total)
+    }
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(dataJSON, null, 2)],
+    { type: "text/plain" }
+  );
+
+  const namaFile = "APP-CNT-" +
+    catatanAktif.judul
+      .replace(/[^a-zA-Z0-9 -]/g, "")
+      .replace(/\s+/g, "-") +
+    ".txt";
+
+  const fileJSON = new File(
+    [blob],
+    namaFile,
+    { type: "text/plain" }
+  );
+
+  // ===================================
+  // BAGIKAN TEKS DAN FILE JSON
+  // ===================================
+  try {
+    
+    if (!navigator.share) {
+      alertCustom("Tidak Didukung", "Fitur berbagi tidak tersedia.");
+      return;
+    }
+    
+    if (
+      navigator.share &&
+      navigator.canShare &&
+      navigator.canShare({
+        files: [fileJSON],
+        text: pesan
+      })
+    ) {
+
+      await navigator.share({
+        title: catatanAktif.judul,
+        text: pesan,
+        files: [fileJSON]
+      });
+      
+    } else {
+
+      // Unduh JSON jika berbagi file tidak didukung
+      const link = document.createElement("a");
+
+      link.href = URL.createObjectURL(blob);
+      link.download = namaFile;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => {
+        URL.revokeObjectURL(link.href);
+      }, 1000);
+
+      // Bagikan teks laporan
+      if (navigator.share) {
+
+        await navigator.share({
+          title: catatanAktif.judul,
+          text: pesan,
+          files: [fileJSON]
+        });
+
+      } else {
+
+        window.open(
+          "https://wa.me/?text=" + encodeURIComponent(pesan),
+          "_blank"
+        );
+
+      }
+
+    }
+
+  } catch (error) {
+
+    if (error.name !== "AbortError") {
+
+      alertCustom(
+        "Gagal",
+        "Gagal membagikan catatan."
+      );
+
+    }
+
+  }
+
+}
+
+
+// ===================================
+// BAGIKAN APLIKASI
+// ===================================
+    
+async function bagikanAplikasi() {
+      
+  const urlAplikasi = window.location.origin + window.location.pathname;
+      
+  const dataBagikan = {
+    title: "APP CNT - Catatan Nominal Transfer",
+    text: "Gunakan APP CNT untuk mencatat nominal transfer harian dengan praktis dan mudah.",
+    url: urlAplikasi
+  };
+      
+  try {
+        
+    if (navigator.share) {
+          
+      await navigator.share(dataBagikan);
+          
+    } else {
+          
+      await navigator.clipboard.writeText(urlAplikasi);
+          
+      await alertCustom(
+        "Tautan Berhasil Disalin",
+        "Tautan APP CNT berhasil disalin. Silakan bagikan kepada teman Anda.",
+        false,
+        "berhasil"
+      );
+          
+    }
+        
+  } catch (error) {
+        
+    if (error.name !== "AbortError") {
+          
+      await alertCustom(
+        "Gagal Membagikan",
+        "Tautan aplikasi tidak berhasil dibagikan.",
+        false,
+        "peringatan"
+      );
+          
+    }
+        
+  }
+      
 }
 
 
@@ -957,20 +1222,59 @@ document.addEventListener("DOMContentLoaded", async function() {
         .classList.remove("aktif");
       
     });
+    
+    const modalTentang = document.getElementById("modalTentang");
   
     // Tombol tentang aplikasi
-    document.getElementById("btnTentang").addEventListener("click", function() {
-      
+    btnTentang.addEventListener("click", function() {
+      dropdownMenu.classList.remove("aktif");
+      modalTentang.classList.add("aktif");
+    });
+    
+    btnTutupTentang.addEventListener("click", function() {
+      modalTentang.classList.remove("aktif");
+    });
+    
+    document.getElementById("btnBagikanAplikasi").addEventListener("click", function() {
+    
       dropdownMenu.classList.remove("aktif");
       
-      // Nanti kita buat modal tentang aplikasi
+      bagikanAplikasi();
       
     });
+    
+
+    document.getElementById("btnDukunganAnda").addEventListener("click", async () => {
+    
+      const lanjut = await alertCustom(
+        "Dukungan Anda",
+        `Dukung Pengembangan APP CNT ❤️
+    
+        APP CNT dibuat untuk membantu Anda mencatat nominal transfer harian dengan lebih mudah, praktis, dan terorganisir.
+    
+        Aplikasi ini dapat digunakan secara gratis. Jika APP CNT bermanfaat dan membantu aktivitas Anda, Anda dapat memberikan dukungan secara sukarela untuk membantu pengembangan dan pemeliharaan aplikasi ini.
+    
+        Tidak ada kewajiban untuk berdonasi. Dukungan sekecil apa pun sangat berarti dan menjadi penyemangat untuk terus mengembangkan APP CNT agar semakin baik.
+    
+        Terima kasih telah menggunakan APP CNT dan menjadi bagian dari perjalanan pengembangannya 🙏`,
+        true,
+        "info",
+        "Kirim Dukungan",
+        "Nanti Saja"
+      );
+    
+      if (!lanjut) return;
+    
+      window.open(
+        "https://saweria.co/siapdan",
+        "_blank"
+      );
+    
+    });
+
 
     // Pasang event tombol setelah database siap
     document.getElementById("btnTambah").addEventListener("click", tambahTransaksi);
-
-    console.log("Aplikasi siap digunakan");
     
     document.getElementById("btnCatatanBaru").addEventListener("click", buatCatatanBaru);
 
@@ -985,7 +1289,10 @@ document.addEventListener("DOMContentLoaded", async function() {
       
         this.value = catatanAktif.judul;
           
-        alert("Judul catatan tidak boleh kosong!");
+        alertCustom(
+          "Wajib Isi Judul",
+          "Judul catatan tidak boleh kosong!"
+        );
           
         return;
           
@@ -1026,9 +1333,10 @@ document.addEventListener("DOMContentLoaded", async function() {
 
   } catch(error) {
 
-    console.error("Inisialisasi gagal:", error);
-
-    alert("Aplikasi gagal dibuka. Periksa koneksi database.");
+    alertCustom(
+      "Gagal",
+      "Aplikasi gagal dibuka. Periksa koneksi database."
+    );
 
   }
 

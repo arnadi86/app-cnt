@@ -10,6 +10,13 @@
   --warna-bg: #f3f6f9;
   --warna-teks: #263238;
   --radius: 12px;
+  --biru: #1688c9;
+  --biru-gelap: #0874b3;
+  --background: #f1f5f9;
+  --putih: #ffffff;
+  --teks: #1e293b;
+  --abu: #64748b;
+  --border: #e2e8f0;
 }
 
 body {
@@ -37,7 +44,7 @@ body {
   font-size: 18px;
 }
 
-.btn-instal {
+#btnInstal {
   padding: 4px 8px;
   height: auto;
   border: 0;
@@ -47,6 +54,7 @@ body {
   border-radius: 8px;
   font-size: 13px;
   color: var(--warna-gelap);
+  display: none;
 }
 
 /* ===================================
@@ -408,7 +416,7 @@ button {
   padding: 20px;
   background: rgba(15, 23, 42, 0.55);
   backdrop-filter: blur(3px);
-  z-index: 9999;
+  z-index: 111111;
 }
 
 .modal-alert.aktif {
@@ -550,7 +558,7 @@ button {
 #modalTentang .modal-content {
   width: 100%;
   max-width: 380px;
-  background: var(--background);
+  background: var(--warna-bg);
   border-radius: 18px;
   overflow: hidden;
   animation: munculModal 0.2s ease;
@@ -561,7 +569,7 @@ button {
   align-items: center;
   justify-content: space-between;
   padding: 15px 18px;
-  background: var(--biru);
+  background: var(--warna-utama);
   color: white;
 }
 
@@ -576,6 +584,7 @@ button {
   color: white;
   font-size: 20px;
   cursor: pointer;
+  height: auto;
 }
 
 .tentang-body {
@@ -599,13 +608,13 @@ button {
 .deskripsi-tentang {
   margin: 0 auto 22px;
   max-width: 270px;
-  color: var(--teks);
+  color: var(--warna-teks);
   font-size: 13px;
   line-height: 1.6;
 }
 
 .info-tentang {
-  background: var(--background);
+  background: var(--warna-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 5px 14px;
