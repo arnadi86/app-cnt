@@ -579,7 +579,7 @@ function renderTransaksi() {
 // ===================================
 // EDIT TRANSAKSI
 // ===================================
-
+/*
 async function editTransaksi(index) {
 
   const transaksi = catatanAktif.transaksi[index];
@@ -613,7 +613,78 @@ async function editTransaksi(index) {
   await simpanCatatanAktif();
 
 }
+*/
+let indexEditTransaksi = null;
 
+function editTransaksi(index) {
+  
+  const transaksi = catatanAktif.transaksi[index];
+  
+  if (!transaksi) return;
+  
+  indexEditTransaksi = index;
+  
+  const modal = document.getElementById("modalEditNominal");
+  const input = document.getElementById("inputEditNominal");
+  
+  input.value = transaksi.nominal;
+  
+  modal.classList.add("aktif");
+  
+  input.focus();
+  input.select();
+  
+}
+
+// Tutup modal edit nominal
+function tutupModalEditNominal() {
+  
+  document.getElementById("modalEditNominal")
+    .classList.remove("aktif");
+  
+  indexEditTransaksi = null;
+  
+}
+
+// Tombol tutup dan batal
+document.getElementById("btnTutupEditNominal")
+  .addEventListener("click", tutupModalEditNominal);
+
+document.getElementById("btnBatalEditNominal")
+  .addEventListener("click", tutupModalEditNominal);
+
+
+// Simpan perubahan nominal
+document.getElementById("btnSimpanEditNominal")
+  .addEventListener("click", async function() {
+    
+    if (indexEditTransaksi === null) return;
+    
+    const input = document.getElementById("inputEditNominal");
+    const nominal = Number(input.value);
+    
+    if (!Number.isFinite(nominal) || nominal <= 0) {
+      
+      alertCustom(
+        "Tidak Valid",
+        "Nominal harus lebih besar dari nol!"
+      );
+      
+      return;
+      
+    }
+    
+    catatanAktif.transaksi[indexEditTransaksi].nominal = nominal;
+    
+    hitungTotal();
+    
+    renderTransaksi();
+    
+    await simpanCatatanAktif();
+    
+    tutupModalEditNominal();
+    
+  });
 
 // ===================================
 // HAPUS TRANSAKSI

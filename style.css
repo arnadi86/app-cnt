@@ -664,3 +664,69 @@ button {
   opacity: 0.6;
   font-size: 11px;
 }
+
+/* MODAL EDIT NOMINAL */
+
+#modalEditNominal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.55);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#modalEditNominal.aktif {
+  display: flex;
+}
+
+#modalEditNominal .modal-content {
+  width: 100%;
+  max-width: 400px;
+  background: var(--warna-card, #fff);
+  color: var(--warna-teks, #222);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: modalMuncul 0.2s ease;
+}
+
+#modalEditNominal .modal-header,
+#modalEditNominal .modal-footer {
+  padding: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#modalEditNominal .modal-body {
+  padding: 15px;
+}
+
+#modalEditNominal .modal-body input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid #ccc;
+  border-radius: 10px;
+  font-size: 17px;
+}
+
+#modalEditNominal .modal-footer {
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+#modalEditNominal button {
+  border: none;
+  border-radius: 9px;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+#btnSimpanEditNominal {
+  background: #1688c9;
+  color: white;
+}
