@@ -151,8 +151,21 @@ input {
   outline: none;
 }
 
+input::placeholder {
+  font-size: 15px;
+}
+
 input:focus {
   border-color: var(--warna-utama);
+}
+
+#inputNominal:focus {
+  font-weight: 850;
+}
+
+#inputNominal:focus::placeholder {
+  font-size: 15px;
+  font-weight: normal;
 }
 
 .input-group {

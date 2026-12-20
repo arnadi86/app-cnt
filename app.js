@@ -194,6 +194,14 @@ function formatRupiah(angka) {
 
 }
 
+function formatAngka(angka) {
+  const nilai = String(angka).replace(/\D/g, "");
+  
+  if (!nilai) return "";
+  
+  return new Intl.NumberFormat("id-ID").format(Number(nilai));
+}
+
 
 // ===================================
 // FORMAT JUDUL CATATAN
@@ -352,6 +360,12 @@ async function bukaCatatanTerakhir() {
 
 }
 
+const inputNominal = document.getElementById("inputNominal");
+
+inputNominal.addEventListener("input", function() {
+  this.value = formatAngka(this.value);
+});
+
 // ===================================
 // BUAT CATATAN BARU
 // ===================================
@@ -431,7 +445,7 @@ async function tambahTransaksi() {
 
   const input = document.getElementById("inputNominal");
 
-  const nominal = Number(input.value);
+  const nominal = Number(input.value.replace(/\D/g, ""));
 
   if (!Number.isFinite(nominal) || nominal <= 0) {
 
@@ -474,7 +488,7 @@ async function tambahTransaksi() {
 
   hitungTotal();
 
-  renderTransaksi();
+  renderTransaksi(true);
 
   await simpanCatatanAktif();
 
@@ -508,8 +522,10 @@ function hitungTotal() {
 // TAMPILKAN TRANSAKSI
 // ===================================
 
-function renderTransaksi() {
+function renderTransaksi(gulirTerbaru = false) {
 
+  const elDaftarTransaksi = document.querySelector(".daftar-transaksi");
+  
   const container = document.getElementById("listTransaksi");
 
   container.innerHTML = "";
@@ -572,6 +588,14 @@ function renderTransaksi() {
     container.appendChild(baris);
 
   });
+  
+  // Gulir otomatis ke transaksi terbaru
+  if (gulirTerbaru) {
+    elDaftarTransaksi.scrollTo({
+      top: elDaftarTransaksi.scrollHeight,
+      behavior: "smooth"
+    });
+  }
 
 }
 
@@ -579,41 +603,6 @@ function renderTransaksi() {
 // ===================================
 // EDIT TRANSAKSI
 // ===================================
-/*
-async function editTransaksi(index) {
-
-  const transaksi = catatanAktif.transaksi[index];
-
-  const nominalBaru = prompt(
-    "Masukkan nominal baru:",
-    transaksi.nominal
-  );
-
-  if (nominalBaru === null) return;
-
-  const nominal = Number(nominalBaru);
-
-  if (!Number.isFinite(nominal) || nominal <= 0) {
-
-    alertCustom(
-      "Tidak Valid",
-      "Nominal tidak valid!"
-    );
-
-    return;
-
-  }
-
-  transaksi.nominal = nominal;
-
-  hitungTotal();
-
-  renderTransaksi();
-
-  await simpanCatatanAktif();
-
-}
-*/
 let indexEditTransaksi = null;
 
 function editTransaksi(index) {
@@ -627,7 +616,11 @@ function editTransaksi(index) {
   const modal = document.getElementById("modalEditNominal");
   const input = document.getElementById("inputEditNominal");
   
-  input.value = transaksi.nominal;
+  input.value = formatAngka(transaksi.nominal);
+  
+  input.addEventListener("input", function() {
+    this.value = formatAngka(this.value);
+  });
   
   modal.classList.add("aktif");
   
@@ -661,7 +654,7 @@ document.getElementById("btnSimpanEditNominal")
     if (indexEditTransaksi === null) return;
     
     const input = document.getElementById("inputEditNominal");
-    const nominal = Number(input.value);
+    const nominal = Number(input.value.replace(/\D/g, ""));
     
     if (!Number.isFinite(nominal) || nominal <= 0) {
       
