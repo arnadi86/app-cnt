@@ -884,84 +884,12 @@ async function buatCatatanBaruTanpaKonfirmasi() {
   
 }
 
-/*
-async function bagikanCatatan() {
-  
-  if (!catatanAktif) return;
-  
-  if (!catatanAktif.transaksi || catatanAktif.transaksi.length === 0) {
-    alertCustom(
-      "Tidak Tersedia",
-      "Belum ada transaksi untuk dibagikan."
-    );
-    return;
-  }
-  
-  const daftarTransaksi = catatanAktif.transaksi.map((item, index) => {
-    const barisItem = (index + 1) + ". `" + item.jam.replace(/\./g, ":") + "`   ```" + formatRupiah(item.nominal) + "```";
-    return barisItem;
-  }).join("\n");
-  
-  const judul = catatanAktif.judul.split(", ");
-  
-  if (judul.length < 3) {
-    alertCustom(
-      "Format Judul Salah",
-      "Format judul salah mohon untuk dikoreksi kembali!"
-    );
-    return;
-  }
-  
-  const waktuCatatan = judul[1] + " - " + judul[2].replace(".", ":");
-  
-  let pesan = `*Laporan ${judul[0]}*\n`;
-  pesan += "```" + waktuCatatan + "```\n";
-  
-  pesan += "```----------------------------```\n";
-  
-  pesan += `${daftarTransaksi}`;
-    
-  if (catatanAktif.transaksi.length > 1) {
-    pesan += "\n```-------------------------- +```\n";
-    pesan += "*Total Transfer* ```" + formatRupiah(catatanAktif.total) + "```\n\n";
-  } else {
-    pesan += "\n```----------------------------```\n\n";
-  }
-  
-  pesan += "_Dibuat dan dikirim via *APP CNT*_\n";
-  pesan += "_https://arnadi86.github.io/app-cnt/_";
-      
-  try {
-        
-    if (navigator.share) {
-      await navigator.share({
-        title: catatanAktif.judul,
-        text: pesan
-      });
-    } else {
-      window.open(
-        "https://wa.me/?text=" + encodeURIComponent(pesan),
-        "_blank"
-      );
-    }
-        
-  } catch (error) {
-    if (error.name !== "AbortError") {
-      alertCustom(
-        "Gagal",
-        "Gagal membagikan catatan."
-      );
-    }
-  }
-}
-*/
-
+/////**///0
 
 async function bagikanCatatan() {
+  if (!catatanAktif || typeof catatanAktif.judul !== "string") return;
 
-  if (!catatanAktif) return;
-
-  if (!catatanAktif.transaksi || catatanAktif.transaksi.length === 0) {
+  if (!Array.isArray(catatanAktif.transaksi) || catatanAktif.transaksi.length === 0) {
     alertCustom(
       "Tidak Tersedia",
       "Belum ada transaksi untuk dibagikan."
@@ -969,13 +897,7 @@ async function bagikanCatatan() {
     return;
   }
 
-  const daftarTransaksi = catatanAktif.transaksi.map((item, index) => {
-    const barisItem = (index + 1) + ". `" + item.jam.replace(/\./g, ":") + "`   ```" + formatRupiah(item.nominal) + "```";
-    return barisItem;
-  }).join("\n");
-
   const judul = catatanAktif.judul.split(", ");
-
   if (judul.length < 3) {
     alertCustom(
       "Format Judul Salah",
@@ -984,138 +906,201 @@ async function bagikanCatatan() {
     return;
   }
 
-  const waktuCatatan = judul[1] + " - " + judul[2].replace(".", ":");
+  const daftarTransaksi = catatanAktif.transaksi
+    .map((item, index) => {
+      const jamAman = String(item.jam ?? "").replace(/\./g, ":");
+      return `${index + 1}. \`${jamAman}\`   \`\`\`${formatRupiah(item.nominal)}\`\`\``;
+    })
+    .join("\n");
+
+  const waktuCatatan = `${judul[1]} - ${judul[2].replace(/\./g, ":")}`;
 
   let pesan = `*Laporan ${judul[0]}*\n`;
-  pesan += "```" + waktuCatatan + "```\n";
-
-  pesan += "```-------------------------```\n";
-
+  pesan += `_${waktuCatatan}_\n`;
+  pesan += "```----------------------```\n";
   pesan += `${daftarTransaksi}`;
 
   if (catatanAktif.transaksi.length > 1) {
-    pesan += "\n```----------------------- +```\n";
-    pesan += "*Total Transfer* ```" + formatRupiah(catatanAktif.total) + "```\n\n";
+    pesan += "\n```-------------------- +```\n";
+    pesan += `*Total Transfer* \`\`\`${formatRupiah(catatanAktif.total)}\`\`\`\n\n`;
   } else {
-    pesan += "\n```-------------------------```\n\n";
+    pesan += "\n```----------------------```\n\n";
   }
 
   pesan += "_Dibuat dan dikirim via *APP CNT*_\n";
   pesan += "_https://arnadi86.github.io/app-cnt/_";
 
   // ===================================
-  // MEMBUAT DATA JSON
+  // MEMBUAT DATA FILE
   // ===================================
-
   const dataJSON = {
     aplikasi: "APP CNT",
     versi: 1,
     tanggalExport: new Date().toISOString(),
-
     data: {
       judul: catatanAktif.judul,
       tanggal: catatanAktif.tanggal,
-      transaksi: catatanAktif.transaksi.map(item => ({
+      transaksi: catatanAktif.transaksi.map((item) => ({
         jam: item.jam,
-        nominal: Number(item.nominal)
+        nominal: Number(item.nominal),
       })),
-      total: Number(catatanAktif.total)
-    }
+      total: Number(catatanAktif.total),
+    },
   };
 
-  const blob = new Blob(
-    [JSON.stringify(dataJSON, null, 2)],
-    { type: "text/plain" }
-  );
-
-  const namaFile = "APP-CNT-" +
+  const namaFile =
+    "APP-CNT-" +
     catatanAktif.judul
       .replace(/[^a-zA-Z0-9 -]/g, "")
       .replace(/\s+/g, "-") +
     ".txt";
 
   const fileJSON = new File(
-    [blob],
+    [JSON.stringify(dataJSON, null, 2)],
     namaFile,
     { type: "text/plain" }
   );
 
   // ===================================
-  // BAGIKAN TEKS DAN FILE JSON
+  // HELPER INTERNAL (TOAST & CLIPBOARD)
   // ===================================
-  try {
-    
-    if (!navigator.share) {
-      alertCustom("Tidak Didukung", "Fitur berbagi tidak tersedia.");
-      return;
-    }
-    
-    if (
-      navigator.share &&
-      navigator.canShare &&
-      navigator.canShare({
-        files: [fileJSON],
-        text: pesan
-      })
-    ) {
+  function tampilkanToast(teks, durasi = 3200) {
+    const lama = document.getElementById("toast-share");
+    if (lama) lama.remove();
 
-      await navigator.share({
-        title: catatanAktif.judul,
-        text: pesan,
-        files: [fileJSON]
-      });
-      
-    } else {
+    const el = document.createElement("div");
+    el.id = "toast-share";
+    el.textContent = teks;
+    Object.assign(el.style, {
+      position: "fixed",
+      bottom: "24px",
+      left: "50%",
+      transform: "translateX(-50%)",
+      background: "#1f2937",
+      color: "#ffffff",
+      padding: "10px 16px",
+      borderRadius: "10px",
+      fontSize: "14px",
+      zIndex: "9999",
+      boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
+      maxWidth: "90vw",
+      textAlign: "center",
+    });
 
-      // Unduh JSON jika berbagi file tidak didukung
-      const link = document.createElement("a");
+    document.body.appendChild(el);
+    clearTimeout(tampilkanToast._timer);
+    tampilkanToast._timer = setTimeout(() => el.remove(), durasi);
+  }
+  
+  const oke = await alertCustom(
+    "Langkah Berikutnya",
+    "Klik ikon whatsapp > Pilih kontak tujuan > Tap dan tahan kolom tambah keterangan > Kemudian pilih tempel pesan teks > Lalu kirim pesan.",
+    true,
+    "info"
+  );
+  
+  if (!oke) return;
 
-      link.href = URL.createObjectURL(blob);
-      link.download = namaFile;
+  async function salinKeClipboard(teks) {
+    if (!teks) return false;
 
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      setTimeout(() => {
-        URL.revokeObjectURL(link.href);
-      }, 1000);
-
-      // Bagikan teks laporan
-      if (navigator.share) {
-
-        await navigator.share({
-          title: catatanAktif.judul,
-          text: pesan,
-          files: [fileJSON]
-        });
-
-      } else {
-
-        window.open(
-          "https://wa.me/?text=" + encodeURIComponent(pesan),
-          "_blank"
-        );
-
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(teks);
+        return true;
+      } catch {
+        // Fallback ke execCommand
       }
-
     }
 
-  } catch (error) {
-
-    if (error.name !== "AbortError") {
-
-      alertCustom(
-        "Gagal",
-        "Gagal membagikan catatan."
-      );
-
+    try {
+      const area = document.createElement("textarea");
+      area.value = teks;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(area);
+      return ok;
+    } catch {
+      return false;
     }
-
   }
 
-}
+  // ===================================
+  // BAGIKAN TEKS DAN FILE
+  // ===================================
+  const shareWithFile = {
+    title: catatanAktif.judul,
+    text: pesan,
+    files: [fileJSON],
+  };
 
+  const shareTextOnly = {
+    title: catatanAktif.judul,
+    text: pesan,
+  };
+
+  try {
+    const bisaShareFile = Boolean(
+      navigator.share &&
+      navigator.canShare &&
+      navigator.canShare(shareWithFile)
+    );
+
+    if (bisaShareFile) {
+      const tersalin = await salinKeClipboard(pesan);
+      await navigator.share(shareWithFile);
+      tampilkanToast(
+        tersalin
+          ? "File dibagikan. Teks disalin—tempel (paste) jika kolom kosong."
+          : "File dibagikan. Salin teks manual jika diperlukan."
+      );
+      return;
+    }
+
+    // Fallback: unduh file lalu bagikan teks / buka WhatsApp
+    const url = URL.createObjectURL(fileJSON);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = namaFile;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    const tersalin = await salinKeClipboard(pesan);
+
+    if (navigator.share) {
+      await navigator.share(shareTextOnly);
+      tampilkanToast(
+        tersalin
+          ? "File diunduh & teks dibagikan (juga tersalin)."
+          : "File diunduh & teks dibagikan."
+      );
+    } else {
+      window.open(
+        "https://wa.me/?text=" + encodeURIComponent(pesan),
+        "_blank",
+        "noopener,noreferrer"
+      );
+      tampilkanToast(
+        tersalin
+          ? "File diunduh, WhatsApp dibuka & teks disalin."
+          : "File diunduh & WhatsApp dibuka."
+      );
+    }
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      tampilkanToast("Berbagi dibatalkan.");
+      return;
+    }
+    console.error("bagikanCatatan error:", error);
+    alertCustom("Gagal", "Gagal membagikan catatan.");
+  }
+}
 
 // ===================================
 // BAGIKAN APLIKASI
@@ -1497,7 +1482,7 @@ if ("serviceWorker" in navigator) {
         
         const konfirmasi = await alertCustom(
           "Pembaruan Tersedia",
-          "Versi terbaru App Kalbe v1.0.1 sudah tersedia. Apakah Anda ingin memperbarui aplikasi sekarang?",
+          "Versi terbaru App Kalbe v1.0.2 sudah tersedia. Apakah Anda ingin memperbarui aplikasi sekarang?",
           true,
           "konfirmasi",
           "Perbarui",
