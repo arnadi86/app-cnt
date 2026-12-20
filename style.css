@@ -218,6 +218,16 @@ button {
   color: var(--merah);
 }
 
+#btnEdit {
+  background: #e8f3fb;
+  color: var(--biru);
+}
+
+#btnHapus {
+  background: #ffeded;
+  color: var(--merah);
+}
+
 /* DAFTAR TRANSAKSI */
 
 .daftar-transaksi {
