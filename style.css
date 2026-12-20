@@ -16,6 +16,7 @@
   --putih: #ffffff;
   --teks: #1e293b;
   --abu: #64748b;
+  --merah: #ee3333;
   --border: #e2e8f0;
 }
 
@@ -209,10 +210,12 @@ button {
   font-size: 12px;
   background: #e8f3fb;
   border-radius: 8px;
+  color: var(--biru);
 }
 
 .btn-hapus {
   background: #ffeded;
+  color: var(--merah);
 }
 
 /* DAFTAR TRANSAKSI */

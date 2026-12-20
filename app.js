@@ -1422,123 +1422,184 @@ window.addEventListener("appinstalled", function() {
   
 });
 
+// ===================================
+// SERVICE WORKER APP CNT
+// ===================================
+
 if ("serviceWorker" in navigator) {
+
   window.addEventListener("load", async () => {
+
     try {
+
       const registrasi = await navigator.serviceWorker.register("./sw.js");
+
+      console.log("Service Worker APP CNT berhasil didaftarkan!");
       
-      console.log("Service Worker berhasil didaftarkan!");
+      // ===================================
+      // MENAMPILKAN VERSI APP CNT
+      // ===================================
       
+      const swAktifCNT = registrasi.active;
+      const versiAktifCNT = await ambilVersi(swAktifCNT);
+      
+      if (versiAktifCNT) {
+        document.getElementById("versiAppCNT").textContent =
+          versiAktifCNT.replace("cnt-v", "");
+      }
+
       let modalPembaruanMuncul = false;
       let sudahReload = false;
-      
-      // Mengambil identitas versi Service Worker
+
+      // ===================================
+      // MENGAMBIL VERSI SERVICE WORKER
+      // ===================================
+
       function ambilVersi(sw) {
+
         return new Promise(resolve => {
+
           if (!sw) return resolve(null);
-          
+
           const kanal = new MessageChannel();
-          
+
           kanal.port1.onmessage = event => {
             resolve(event.data);
             kanal.port1.close();
           };
-          
+
           sw.postMessage("CEK_VERSI", [kanal.port2]);
-          
+
           setTimeout(() => resolve(null), 2000);
+
         });
+
       }
-      
-      // Menawarkan pembaruan
+
+      // ===================================
+      // MENAWARKAN PEMBARUAN
+      // ===================================
+
       async function tawarkanPembaruan(swBaru) {
+
         if (modalPembaruanMuncul || !swBaru) return;
-        
+
         const versiBaru = await ambilVersi(swBaru);
+
         if (!versiBaru) return;
-        
+
         const versiDitawarkan =
-          localStorage.getItem("kalbeVersiDitawarkan");
-        
+          localStorage.getItem("cntVersiDitawarkan");
+
         const tanggalDitolak =
-          localStorage.getItem("kalbeTanggalDitolak");
-        
+          localStorage.getItem("cntTanggalDitolak");
+
         const hariIni = new Date().toLocaleDateString("en-CA");
-        
+
         // Versi berbeda berarti pembaruan baru
         const pembaruanBaru = versiDitawarkan !== versiBaru;
-        
-        // Jika versi sama dan sudah ditolak hari ini, jangan tampilkan
+
+        // Jika versi sama dan sudah ditolak hari ini
+        // jangan tampilkan kembali
         if (
           !pembaruanBaru &&
           tanggalDitolak === hariIni
         ) {
           return;
         }
-        
+
         modalPembaruanMuncul = true;
-        
-        localStorage.setItem("kalbeVersiDitawarkan", versiBaru);
-        
+
+        localStorage.setItem("cntVersiDitawarkan", versiBaru);
+
         const konfirmasi = await alertCustom(
           "Pembaruan Tersedia",
-          "Versi terbaru App Kalbe v1.0.2 sudah tersedia. Apakah Anda ingin memperbarui aplikasi sekarang?",
+          `Versi terbaru APP CNT (${versiBaru}) sudah tersedia. Apakah Anda ingin memperbarui aplikasi sekarang?`,
           true,
           "konfirmasi",
           "Perbarui",
           "Nanti Saja"
         );
-        
+
         modalPembaruanMuncul = false;
-        
+
         if (konfirmasi) {
-          localStorage.removeItem("kalbeTanggalDitolak");
+
+          localStorage.removeItem("cntTanggalDitolak");
+
           swBaru.postMessage("AKTIFKAN_UPDATE");
+
         } else {
-          localStorage.setItem("kalbeTanggalDitolak", hariIni);
+
+          localStorage.setItem("cntTanggalDitolak", hariIni);
+
         }
+
       }
-      
-      // Periksa pembaruan yang sudah menunggu
+
+      // ===================================
+      // PERIKSA PEMBARUAN YANG MENUNGGU
+      // ===================================
+
       if (registrasi.waiting) {
         await tawarkanPembaruan(registrasi.waiting);
       }
-      
+
       // Periksa pembaruan dari server
       await registrasi.update();
-      
-      // Pantau Service Worker baru
+
+      // ===================================
+      // PANTAU SERVICE WORKER BARU
+      // ===================================
+
       registrasi.addEventListener("updatefound", () => {
+
         const swBaru = registrasi.installing;
-        
+
         if (!swBaru) return;
-        
+
         swBaru.addEventListener("statechange", () => {
+
           if (
             swBaru.state === "installed" &&
             navigator.serviceWorker.controller
           ) {
+
             tawarkanPembaruan(swBaru);
+
           }
+
         });
+
       });
-      
-      // Pantau aktivasi versi baru
+
+      // ===================================
+      // PANTAU AKTIVASI VERSI BARU
+      // ===================================
+
       navigator.serviceWorker.addEventListener(
         "controllerchange",
         () => {
+
           if (sudahReload) return;
-          
+
           sudahReload = true;
+
           window.location.reload();
+
         }
       );
-      
+
     } catch (error) {
-      console.error("Service Worker gagal:", error);
+
+      console.error("Service Worker APP CNT gagal:", error);
+
     }
+
   });
+
 }
+
 
 // =================================
 // CUSTOM ALERT APP KALBE

@@ -1,4 +1,4 @@
-const CACHE_NAME = "cnt-v1.0.2";
+const CACHE_NAME = "cnt-v1.0.4";
 const CACHE_PREFIX = "cnt-";
 
 const FILES_TO_CACHE = [
@@ -10,7 +10,7 @@ const FILES_TO_CACHE = [
  "./fonts/webfonts/fa-regular-400.woff2",
  "./fonts/webfonts/fa-solid-900.woff2",
  "./fonts/webfonts/fa-v4compatibility.woff2",
- "./script.js",
+ "./app.js",
  "./manifest.json",
  "./og-pw-cnt.png",
  "./icons/icon-48.png",
