@@ -1840,7 +1840,7 @@ async function prosesFileMasuk() {
       total: total
     };
 
-    await simpanCatatan(catatanBaru);
+    const idCatatanBaru = await simpanCatatan(catatanBaru);
     
     // Buka catatan yang baru diterima
     await bukaCatatanPilihan(idCatatanBaru);
