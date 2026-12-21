@@ -146,6 +146,33 @@
       
     </div>
     
+    <div class="modal-daftar-footer">
+    
+      <div class="baris-ringkasan">
+        <span>Total Keseluruhan Transfer</span>
+        <strong id="totalSeluruhTransfer">Rp0</strong>
+      </div>
+    
+      <div class="baris-ringkasan">
+        <span>Sudah Dikembalikan</span>
+        <strong id="totalSudahDikembalikan"
+                class="btn-detail-pengembalian">
+          Rp0
+        </strong>
+      </div>
+    
+      <div class="baris-ringkasan">
+        <span id="labelSisaTransfer">Sisa Transfer</span>
+        <strong id="sisaTransfer">Rp0</strong>
+      </div>
+    
+      <button id="btnTambahPengembalian" class="btn-tambah-pengembalian">
+        <i class="fa-solid fa-plus"></i>
+        Pengembalian
+      </button>
+    
+    </div>
+    
   </div>
   
   <!-- ==================================
@@ -263,7 +290,7 @@
           Batal
         </button>
   
-        <button type="button" id="btnSimpanEditNominal">
+        <button type="button" id="btnSimpanEditNominal" class="btn-simpan">
           <i class="fa-solid fa-save"></i>
           Simpan
         </button>
@@ -272,6 +299,97 @@
   
     </div>
   
+  </div>
+  
+  <!-- ===================================
+       MODAL TAMBAH PENGEMBALIAN
+  =================================== -->
+  
+  <div class="modal-overlay" id="modalPengembalian">
+  
+    <div class="modal-content">
+  
+      <div class="modal-header">
+        <h3>Tambah Pengembalian</h3>
+  
+        <button type="button" id="btnTutupPengembalian">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+  
+      <div class="modal-body">
+  
+        <label for="inputNominalPengembalian">
+          Nominal Pengembalian
+        </label>
+  
+        <input
+          type="text"
+          id="inputNominalPengembalian"
+          placeholder="Masukkan nominal"
+          inputmode="numeric"
+        >
+  
+        <label for="inputTanggalPengembalian">
+          Tanggal Pengembalian
+        </label>
+  
+        <input
+          type="date"
+          id="inputTanggalPengembalian"
+        >
+  
+      </div>
+  
+      <div class="modal-footer">
+  
+        <button type="button" id="btnBatalPengembalian">
+          Batal
+        </button>
+  
+        <button type="button" id="btnSimpanPengembalian" class="btn-simpan">
+          <i class="fa-solid fa-save"></i>
+          Simpan
+        </button>
+  
+      </div>
+  
+    </div>
+  
+  </div>
+  
+  <!-- ===================================
+       MODAL RIWAYAT PENGEMBALIAN
+  =================================== -->
+  
+  <div class="modal-overlay" id="modalDetailPengembalian">
+    
+    <div class="modal-content">
+      
+      <div class="modal-header">
+        <h3>Riwayat Pengembalian</h3>
+        
+        <button type="button" id="btnTutupDetailPengembalian">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      
+      <div class="modal-body">
+        
+        <div id="listDetailPengembalian"></div>
+        
+      </div>
+      
+      <div class="modal-footer">
+        
+        <button type="button" id="btnSelesaiDetailPengembalian" class="btn-simpan">
+          Selesai
+        </button>
+        
+      </div>
+      
+    </div>
+    
   </div>
 
   <script src="./app.js"></script>

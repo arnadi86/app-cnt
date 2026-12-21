@@ -400,10 +400,6 @@ button {
   padding: 50px 15px;
 }
 
-/* ===================================
-   AKSI DAFTAR CATATAN
-=================================== */
-
 .item-daftar-catatan {
   display: flex;
   align-items: center;
@@ -430,6 +426,83 @@ button {
   color: #dc3545;
   font-size: 15px;
   cursor: pointer;
+}
+
+/* ===================================
+   INFORMASI PENGEMBALIAN
+=================================== */
+
+.info-pengembalian {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #edf0f4;
+}
+
+.baris-pengembalian {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.baris-pengembalian span {
+  color: #718096;
+}
+
+.baris-pengembalian strong {
+  margin: 0;
+  font-size: 13px;
+}
+
+.btn-detail-pengembalian {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #1688c9;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sisa-pengembalian {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px;
+  background: #f1f7fc;
+  border-radius: 8px;
+}
+
+.sisa-pengembalian span {
+  color: #475569;
+  font-size: 12px;
+}
+
+.sisa-pengembalian strong {
+  margin: 0;
+  color: #dc3545;
+  font-size: 15px;
+}
+
+.btn-tambah-pengembalian {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #1688c9;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-tambah-pengembalian:active {
+  transform: scale(.98);
 }
 
 /* MODAL ALERT */
@@ -678,9 +751,10 @@ button {
   font-size: 11px;
 }
 
-/* MODAL EDIT NOMINAL */
-
-#modalEditNominal {
+/* MODAL OVERLAY */
+/*
+#modalEditNominal,*/
+.modal-overlay {
   display: none;
   position: fixed;
   inset: 0;
@@ -691,11 +765,16 @@ button {
   padding: 20px;
 }
 
-#modalEditNominal.aktif {
+#modalPengembalian,
+#modalDetailPengembalian {
+  z-index: 10001;
+}
+
+.modal-overlay.aktif {
   display: flex;
 }
 
-#modalEditNominal .modal-content {
+.modal-overlay .modal-content {
   width: 100%;
   max-width: 400px;
   background: var(--warna-card, #fff);
@@ -705,19 +784,19 @@ button {
   animation: modalMuncul 0.2s ease;
 }
 
-#modalEditNominal .modal-header,
-#modalEditNominal .modal-footer {
+.modal-overlay .modal-header,
+.modal-overlay .modal-footer {
   padding: 15px;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-#modalEditNominal .modal-body {
+.modal-overlay .modal-body {
   padding: 15px;
 }
 
-#modalEditNominal .modal-body input {
+.modal-overlay .modal-body input {
   width: 100%;
   box-sizing: border-box;
   padding: 12px;
@@ -727,19 +806,101 @@ button {
   font-size: 17px;
 }
 
-#modalEditNominal .modal-footer {
+.modal-overlay .modal-footer {
   justify-content: flex-end;
   gap: 10px;
 }
 
-#modalEditNominal button {
+.modal-overlay button {
   border: none;
   border-radius: 9px;
   padding: 10px 16px;
   cursor: pointer;
 }
 
-#btnSimpanEditNominal {
+.modal-overlay .btn-simpan {
   background: #1688c9;
   color: white;
+}
+
+.modal-daftar-footer {
+  padding: 16px;
+  background: #f1f7fc;
+  border-top: 1px solid #e2e8f0;
+  
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-daftar-footer span {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.modal-daftar-footer strong {
+  font-size: 20px;
+  color: #1688c9;
+  font-weight: 700;
+}
+
+/* ===================================
+   RINGKASAN PENGEMBALIAN
+=================================== */
+
+.modal-daftar-footer {
+  padding: 16px;
+  background: var(--warna-card, #fff);
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.baris-ringkasan {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.baris-ringkasan strong {
+  font-size: 14px;
+  text-align: right;
+}
+
+#totalSeluruhTransfer {
+  color: #1688c9;
+}
+
+#totalSudahDikembalikan {
+  color: #16a34a;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#sisaTransfer {
+  color: #dc2626;
+}
+
+.btn-tambah-pengembalian {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  background: #1688c9;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-tambah-pengembalian:active {
+  transform: scale(0.98);
 }

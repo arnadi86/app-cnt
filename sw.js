@@ -1,4 +1,4 @@
-const CACHE_NAME = "cnt-v1.0.6";
+const CACHE_NAME = "cnt-v1.0.7";
 const CACHE_PREFIX = "cnt-";
 
 const FILES_TO_CACHE = [

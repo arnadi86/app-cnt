@@ -14,15 +14,27 @@ function bukaDatabaseTransfer() {
 
   return new Promise((resolve, reject) => {
 
-    const request = indexedDB.open("DatabaseTransfer", 1);
+    // Naikkan versi database menjadi 2
+    const request = indexedDB.open("DatabaseTransfer", 2);
 
     request.onupgradeneeded = function(e) {
 
       const db = e.target.result;
 
+      // Object store catatan (lama)
       if (!db.objectStoreNames.contains("catatan")) {
 
         db.createObjectStore("catatan", {
+          keyPath: "id",
+          autoIncrement: true
+        });
+
+      }
+
+      // Object store pengembalian (baru)
+      if (!db.objectStoreNames.contains("pengembalian")) {
+
+        db.createObjectStore("pengembalian", {
           keyPath: "id",
           autoIncrement: true
         });
@@ -56,7 +68,6 @@ function bukaDatabaseTransfer() {
   });
 
 }
-
 
 // ===================================
 // SIMPAN CATATAN KE INDEXEDDB
@@ -106,7 +117,128 @@ function simpanCatatan(data) {
   });
 
 }
+// ===================================
+// SIMPAN DATA PENGEMBALIAN
+// ===================================
 
+function simpanPengembalian(data) {
+  
+  return new Promise((resolve, reject) => {
+    
+    if (!dbTransfer) {
+      reject(new Error("Database belum siap"));
+      return;
+    }
+    
+    const tx = dbTransfer.transaction("pengembalian", "readwrite");
+    
+    const store = tx.objectStore("pengembalian");
+    
+    const request = data.id ?
+      store.put(data) :
+      store.add(data);
+    
+    request.onsuccess = function() {
+      
+      if (!data.id) {
+        data.id = request.result;
+      }
+      
+    };
+    
+    tx.oncomplete = function() {
+      
+      console.log("Pengembalian berhasil disimpan:", data.id);
+      
+      resolve(data.id);
+      
+    };
+    
+    tx.onerror = function() {
+      reject(tx.error);
+    };
+    
+    tx.onabort = function() {
+      reject(tx.error || new Error("Penyimpanan dibatalkan"));
+    };
+    
+  });
+  
+}
+
+// ===================================
+// AMBIL SEMUA DATA PENGEMBALIAN
+// ===================================
+
+function ambilSemuaPengembalian() {
+  
+  return new Promise((resolve, reject) => {
+    
+    if (!dbTransfer) {
+      reject(new Error("Database belum siap"));
+      return;
+    }
+    
+    const tx = dbTransfer.transaction("pengembalian", "readonly");
+    
+    const store = tx.objectStore("pengembalian");
+    
+    const request = store.getAll();
+    
+    request.onsuccess = function() {
+      
+      resolve(request.result || []);
+      
+    };
+    
+    request.onerror = function() {
+      
+      reject(request.error);
+      
+    };
+    
+  });
+  
+}
+
+// ===================================
+// HAPUS DATA PENGEMBALIAN
+// ===================================
+
+function hapusPengembalianDB(id) {
+  
+  return new Promise((resolve, reject) => {
+    
+    if (!dbTransfer) {
+      reject(new Error("Database belum siap"));
+      return;
+    }
+    
+    const tx = dbTransfer.transaction("pengembalian", "readwrite");
+    
+    const store = tx.objectStore("pengembalian");
+    
+    store.delete(id);
+    
+    tx.oncomplete = function() {
+      
+      console.log("Pengembalian berhasil dihapus:", id);
+      
+      resolve();
+      
+    };
+    
+    tx.onerror = function() {
+      reject(tx.error);
+    };
+    
+    tx.onabort = function() {
+      reject(tx.error || new Error("Penghapusan dibatalkan"));
+    };
+    
+  });
+  
+}
 
 // ===================================
 // AMBIL SEMUA CATATAN
@@ -319,6 +451,11 @@ async function bukaCatatanTerakhir() {
     if (!Array.isArray(catatanAktif.transaksi)) {
       catatanAktif.transaksi = [];
     }
+    
+    // Pastikan struktur pengembalian tersedia
+    if (!Array.isArray(catatanAktif.pengembalian)) {
+      catatanAktif.pengembalian = [];
+    }
 
     // Hitung ulang total
     hitungTotal();
@@ -341,7 +478,8 @@ async function bukaCatatanTerakhir() {
       judul: buatJudulCatatan(sekarang),
       tanggal: tanggal,
       transaksi: [],
-      total: 0
+      total: 0,
+      pengembalian: []
     };
 
     // Langsung simpan ke IndexedDB
@@ -400,7 +538,8 @@ async function buatCatatanBaru() {
       judul: await buatJudulCatatanUnik(sekarang),
       tanggal: tanggal,
       transaksi: [],
-      total: 0
+      total: 0,
+      pengembalian: []
     };
     
     // Simpan catatan baru
@@ -708,10 +847,6 @@ async function hapusTransaksi(index) {
 // TAMPILKAN DAFTAR CATATAN
 // ===================================
 
-// ===================================
-// TAMPILKAN DAFTAR CATATAN
-// ===================================
-
 async function tampilkanDaftarCatatan() {
   
   const modal = document.getElementById("modalDaftarCatatan");
@@ -722,8 +857,65 @@ async function tampilkanDaftarCatatan() {
   try {
     
     const semuaCatatan = await ambilSemuaCatatan();
+    const semuaPengembalian = await ambilSemuaPengembalian();
     
     semuaCatatan.sort((a, b) => b.id - a.id);
+    
+    // ===================================
+    // HITUNG TOTAL TRANSFER
+    // ===================================
+    
+    const totalSeluruh = semuaCatatan.reduce((total, catatan) => {
+      return total + Number(catatan.total || 0);
+    }, 0);
+    
+    // ===================================
+    // HITUNG TOTAL PENGEMBALIAN
+    // ===================================
+    
+    const totalDikembalikan = semuaPengembalian.reduce(
+      (total, item) => total + Number(item.nominal || 0),
+      0
+    );
+    
+    // ===================================
+    // HITUNG SISA / KELEBIHAN
+    // ===================================
+    
+    const sisa = totalSeluruh - totalDikembalikan;
+    
+    const elemenTotal = document.getElementById("totalSeluruhTransfer");
+    const elemenPengembalian = document.getElementById("totalSudahDikembalikan");
+    const elemenSisa = document.getElementById("sisaTransfer");
+    const labelSisa = document.getElementById("labelSisaTransfer");
+    
+    elemenTotal.textContent = formatRupiah(totalSeluruh);
+    
+    elemenPengembalian.textContent = formatRupiah(totalDikembalikan);
+    
+    if (sisa > 0) {
+      
+      labelSisa.textContent = "Sisa Transfer";
+      elemenSisa.textContent = formatRupiah(sisa);
+      elemenSisa.style.color = "#dc2626";
+      
+    } else if (sisa === 0) {
+      
+      labelSisa.textContent = "Status";
+      elemenSisa.textContent = "Lunas";
+      elemenSisa.style.color = "#16a34a";
+      
+    } else {
+      
+      labelSisa.textContent = "Kelebihan Pengembalian";
+      elemenSisa.textContent = formatRupiah(Math.abs(sisa));
+      elemenSisa.style.color = "#1688c9";
+      
+    }
+    
+    // ===================================
+    // DAFTAR CATATAN
+    // ===================================
     
     if (semuaCatatan.length === 0) {
       
@@ -764,18 +956,13 @@ async function tampilkanDaftarCatatan() {
         
         btnHapus.title = "Hapus catatan";
         
-        // Buka catatan
         item.addEventListener("click", () => {
           bukaCatatanPilihan(catatan.id);
         });
         
-        // Hapus catatan
         btnHapus.addEventListener("click", e => {
-          
           e.stopPropagation();
-          
           hapusCatatanPilihan(catatan.id);
-          
         });
         
         item.append(informasi, btnHapus);
@@ -786,18 +973,351 @@ async function tampilkanDaftarCatatan() {
       
     }
     
+    // ===================================
+    // KLIK TOTAL PENGEMBALIAN
+    // ===================================
+    
+    elemenPengembalian.onclick = function() {
+      tampilkanDetailPengembalian();
+    };
+    
+    // ===================================
+    // TOMBOL TAMBAH PENGEMBALIAN
+    // ===================================
+    
+    document.getElementById("btnTambahPengembalian").onclick = function() {
+      bukaModalPengembalian();
+    };
+    
     modal.classList.add("aktif");
     
   } catch (error) {
-
+    
+    console.error("Gagal memuat daftar catatan:", error);
+    
     alertCustom(
-      "Gagal Memnuat",
+      "Gagal Memuat",
       "Gagal memuat daftar catatan."
     );
     
   }
   
 }
+
+// ===================================
+// MODAL PENGEMBALIAN
+// ===================================
+
+let idPengembalianDiedit = null;
+
+const modalPengembalian = document.getElementById("modalPengembalian");
+
+const inputNominalPengembalian = document.getElementById("inputNominalPengembalian");
+
+const inputTanggalPengembalian = document.getElementById("inputTanggalPengembalian");
+
+// Buka modal
+function bukaModalPengembalian(data = null) {
+  
+  idPengembalianDiedit = data ? data.id : null;
+  
+  inputNominalPengembalian.value = data ?
+    formatAngka(data.nominal) :
+    "";
+  
+  if (data) {
+    
+    inputTanggalPengembalian.value = data.tanggal;
+    
+    modalPengembalian.querySelector(".modal-header h3").textContent =
+      "Edit Pengembalian";
+    
+  } else {
+    
+    const sekarang = new Date();
+    
+    const tahun = sekarang.getFullYear();
+    const bulan = String(sekarang.getMonth() + 1).padStart(2, "0");
+    const tanggal = String(sekarang.getDate()).padStart(2, "0");
+    
+    inputTanggalPengembalian.value = `${tahun}-${bulan}-${tanggal}`;
+    
+    modalPengembalian.querySelector(".modal-header h3").textContent =
+      "Tambah Pengembalian";
+    
+  }
+  
+  modalPengembalian.classList.add("aktif");
+  
+  setTimeout(() => {
+    inputNominalPengembalian.focus();
+  }, 300);
+  
+  inputNominalPengembalian.addEventListener("input", function() {
+    this.value = formatAngka(this.value);
+  });
+  
+}
+
+// Tutup modal
+function tutupModalPengembalian() {
+  
+  modalPengembalian.classList.remove("aktif");
+  
+}
+
+// ===================================
+// SIMPAN PENGEMBALIAN
+// ===================================
+async function tambahPengembalian() {
+  
+  const nominal = Number(
+    inputNominalPengembalian.value.replace(/\D/g, "")
+  );
+  
+  const tanggal = inputTanggalPengembalian.value;
+  
+  if (!nominal || nominal <= 0) {
+    
+    alertCustom(
+      "Nominal Tidak Valid",
+      "Masukkan nominal pengembalian yang benar."
+    );
+    
+    inputNominalPengembalian.focus();
+    return;
+    
+  }
+  
+  if (!tanggal) {
+    
+    alertCustom(
+      "Tanggal Belum Diisi",
+      "Silakan pilih tanggal pengembalian."
+    );
+    
+    inputTanggalPengembalian.focus();
+    return;
+    
+  }
+  
+  try {
+    
+    const data = {
+      tanggal: tanggal,
+      nominal: nominal
+    };
+    
+    // Jika mode edit, sertakan ID data lama
+    if (idPengembalianDiedit !== null) {
+      data.id = idPengembalianDiedit;
+    }
+    
+    await simpanPengembalian(data);
+    
+    // Reset mode edit
+    idPengembalianDiedit = null;
+    
+    tutupModalPengembalian();
+    
+    await tampilkanDaftarCatatan();
+    
+    alertCustom(
+      "Berhasil",
+      "Data pengembalian berhasil disimpan.",
+      false,
+      "berhasil"
+    );
+    
+  } catch (error) {
+    
+    console.error("Gagal menyimpan pengembalian:", error);
+    
+    alertCustom(
+      "Gagal Menyimpan",
+      "Terjadi kesalahan saat menyimpan pengembalian."
+    );
+    
+  }
+  
+}
+
+// ===================================
+// TAMPILKAN DETAIL PENGEMBALIAN
+// ===================================
+
+async function tampilkanDetailPengembalian() {
+  
+  const modal = document.getElementById("modalDetailPengembalian");
+  const container = document.getElementById("listDetailPengembalian");
+  
+  container.innerHTML = "";
+  
+  try {
+    
+    const semuaPengembalian = await ambilSemuaPengembalian();
+    
+    // Urutkan berdasarkan tanggal terbaru
+    semuaPengembalian.sort((a, b) => {
+      
+      return b.tanggal.localeCompare(a.tanggal) || b.id - a.id;
+      
+    });
+    
+    if (semuaPengembalian.length === 0) {
+      
+      container.innerHTML = `
+        <div class="daftar-kosong">
+          <i class="fa-solid fa-folder-open fa-2x"></i>
+          <p>Belum ada pengembalian.</p>
+        </div>
+      `;
+      
+    } else {
+      
+      semuaPengembalian.forEach(item => {
+        
+        const baris = document.createElement("div");
+        baris.className = "baris-item";
+        
+        const informasi = document.createElement("div");
+        informasi.className = "info";
+        
+        const tanggal = document.createElement("p");
+        tanggal.textContent = item.tanggal;
+        
+        const nominal = document.createElement("strong");
+        nominal.textContent = formatRupiah(item.nominal);
+        
+        informasi.append(tanggal, nominal);
+        
+        const aksi = document.createElement("div");
+        //aksi.className = "aksi-pengembalian";
+        aksi.classList.add("btn-aksi-item");
+        
+        // Tombol edit
+        const btnEdit = document.createElement("button");
+        btnEdit.classList.add("btn-edit");
+        btnEdit.innerHTML = `<i class="fa-solid fa-pen"></i>`;
+        btnEdit.title = "Edit pengembalian";
+        
+        btnEdit.addEventListener("click", () => {
+          editPengembalian(item);
+        });
+        
+        // Tombol hapus
+        const btnHapus = document.createElement("button");
+        btnHapus.classList.add("btn-hapus");
+        btnHapus.innerHTML = `<i class="fa-solid fa-trash-can"></i>`;
+        btnHapus.title = "Hapus pengembalian";
+        
+        btnHapus.addEventListener("click", () => {
+          hapusPengembalian(item.id);
+        });
+        
+        aksi.append(btnEdit, btnHapus);
+        
+        baris.append(informasi, aksi);
+        
+        container.appendChild(baris);
+        
+      });
+      
+    }
+    
+    modal.classList.add("aktif");
+    
+  } catch (error) {
+    
+    console.error("Gagal memuat riwayat pengembalian:", error);
+    
+    alertCustom(
+      "Gagal Memuat",
+      "Gagal memuat riwayat pengembalian."
+    );
+    
+  }
+  
+}
+
+// ========================
+// EDIT PWNGEMBALIAN
+// ========================
+
+function editPengembalian(data) {
+  
+  bukaModalPengembalian(data);
+  
+  document.getElementById("modalDetailPengembalian").classList.remove("aktif");
+  
+}
+
+// ===================================
+// HAPUS PENGEMBALIAN
+// ===================================
+
+async function hapusPengembalian(id) {
+  
+  const konfirmasi = await alertCustom(
+    "Hapus Pengembalian?",
+    "Data pengembalian ini akan dihapus secara permanen.",
+    true,
+    "hapus",
+    "Ya, Hapus",
+    "Batal"
+  );
+  
+  if (!konfirmasi) return;
+  
+  try {
+    
+    await hapusPengembalianDB(id);
+    
+    await tampilkanDetailPengembalian();
+    
+    await tampilkanDaftarCatatan();
+    
+    // Buka kembali riwayat setelah ringkasan diperbarui
+    await tampilkanDetailPengembalian();
+    
+  } catch (error) {
+    
+    console.error("Gagal menghapus pengembalian:", error);
+    
+    alertCustom(
+      "Gagal Menghapus",
+      "Terjadi kesalahan saat menghapus pengembalian."
+    );
+    
+  }
+  
+}
+
+// ===================================
+// TUTUP MODAL RIWAYAT PENGEMBALIAN
+// ===================================
+
+function tutupDetailPengembalian() {
+  
+  document.getElementById("modalDetailPengembalian")
+    .classList.remove("aktif");
+  
+}
+
+document.getElementById("btnTutupDetailPengembalian")
+  .addEventListener("click", tutupDetailPengembalian);
+
+document.getElementById("btnSelesaiDetailPengembalian")
+  .addEventListener("click", tutupDetailPengembalian);
+
+// Tombol simpan
+document.getElementById("btnSimpanPengembalian")
+  .addEventListener("click", tambahPengembalian);
+
+// Tombol tutup
+document.getElementById("btnTutupPengembalian").addEventListener("click", tutupModalPengembalian);
+
+document.getElementById("btnBatalPengembalian").addEventListener("click", tutupModalPengembalian);
 
 // ===================================
 // BUKA CATATAN PILIHAN
@@ -821,6 +1341,10 @@ async function bukaCatatanPilihan(id) {
     
     if (!Array.isArray(catatanAktif.transaksi)) {
       catatanAktif.transaksi = [];
+    }
+    
+    if (!Array.isArray(catatanAktif.pengembalian)) {
+      catatanAktif.pengembalian = [];
     }
     
     hitungTotal();
@@ -947,8 +1471,6 @@ async function buatCatatanBaruTanpaKonfirmasi() {
   renderTransaksi();
   
 }
-
-/////**///0
 
 async function bagikanCatatan() {
   if (!catatanAktif || typeof catatanAktif.judul !== "string") return;
