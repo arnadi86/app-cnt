@@ -124,9 +124,11 @@ body {
 
 .container {
   height: calc(100dvh - 58px);
+  min-height: 0;
   max-width: 600px;
   margin: auto;
   padding: 14px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -244,8 +246,9 @@ button {
 /* DAFTAR TRANSAKSI */
 
 .daftar-transaksi {
-  flex: 1;
-  min-height: 80px;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 330px;
   overflow-y: auto;
   background: white;
   border-radius: var(--radius);
@@ -284,6 +287,12 @@ button {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 9px;
+}
+
+.form-catatan,
+.total-container,
+.aksi-container {
+  flex-shrink: 0;
 }
 
 .aksi-container button {
@@ -752,8 +761,7 @@ button {
 }
 
 /* MODAL OVERLAY */
-/*
-#modalEditNominal,*/
+
 .modal-overlay {
   display: none;
   position: fixed;

@@ -1,6 +1,6 @@
 {
   "id": "./",
-  "name": "App CNT - Catatan Nominal Transfer",
+  "name": "App CNT",
   "short_name": "App CNT",
   "description": "App CNT - Aplikasi pencatatan laporan nominal transfer harian yang praktis, mudah digunakan. Data dikelola dan disimpan secara lokal di perangkat.",
   "lang": "id-ID",
@@ -11,6 +11,36 @@
   "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#1688c9",
+
+  "share_target": {
+    "action": "./index.html",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            "text/plain",
+            ".txt"
+          ]
+        }
+      ]
+    }
+  },
+
+  "file_handlers": [
+    {
+      "action": "./index.html",
+      "accept": {
+        "text/plain": [".txt"]
+      }
+    }
+  ],
+
   "icons": [
     {
       "src": "./icons/icon-48.png",

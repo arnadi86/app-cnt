@@ -117,6 +117,7 @@ function simpanCatatan(data) {
   });
 
 }
+
 // ===================================
 // SIMPAN DATA PENGEMBALIAN
 // ===================================
@@ -1472,6 +1473,11 @@ async function buatCatatanBaruTanpaKonfirmasi() {
   
 }
 
+
+// ===================
+// BAGIKAN CATATAN
+// ===================
+
 async function bagikanCatatan() {
   if (!catatanAktif || typeof catatanAktif.judul !== "string") return;
 
@@ -1738,6 +1744,133 @@ async function bagikanAplikasi() {
       
 }
 
+// ===================================
+// PROSES FILE CATATAN MASUK
+// ===================================
+
+async function prosesFileMasuk() {
+
+  const params = new URLSearchParams(window.location.search);
+
+  const idFile = params.get("file");
+  const errorFile = params.get("error");
+
+  // Jika tidak ada file masuk
+  if (!idFile && !errorFile) return;
+
+  // Bersihkan parameter URL
+  const urlBersih = new URL(window.location.href);
+  urlBersih.searchParams.delete("file");
+  urlBersih.searchParams.delete("error");
+
+  window.history.replaceState(
+    {},
+    "",
+    urlBersih.pathname + urlBersih.search + urlBersih.hash
+  );
+
+  if (errorFile) {
+    await alertCustom(
+      "Gagal Menerima File",
+      "File catatan tidak dapat diterima. Silakan coba bagikan ulang file tersebut."
+    );
+    return;
+  }
+
+  const fileURL = new URL(
+    "./__shared_file__?id=" + encodeURIComponent(idFile),
+    window.location.href
+  );
+
+  try {
+
+    // Ambil file dari Cache Storage
+    const response = await caches.match(fileURL);
+
+    if (!response) {
+      throw new Error("File tidak ditemukan");
+    }
+
+    // Baca isi file
+    const isiFile = await response.text();
+
+    const dataJSON = JSON.parse(isiFile);
+
+    // Validasi identitas aplikasi dan struktur data
+    if (
+      dataJSON.aplikasi !== "APP CNT" ||
+      dataJSON.versi !== 1 ||
+      !dataJSON.data ||
+      !Array.isArray(dataJSON.data.transaksi)
+    ) {
+      throw new Error("Format file tidak valid");
+    }
+
+    const data = dataJSON.data;
+
+    if (
+      typeof data.judul !== "string" ||
+      typeof data.tanggal !== "string" ||
+      data.transaksi.length === 0 ||
+      !data.transaksi.every(item =>
+        typeof item.jam === "string" &&
+        Number.isFinite(Number(item.nominal)) &&
+        Number(item.nominal) > 0
+      )
+    ) {
+      throw new Error("Isi catatan tidak valid");
+    }
+
+    // Hitung ulang total transaksi
+    const transaksi = data.transaksi.map(item => ({
+      jam: item.jam,
+      nominal: Number(item.nominal)
+    }));
+
+    const total = transaksi.reduce(
+      (jumlah, item) => jumlah + item.nominal,
+      0
+    );
+
+    // Simpan sebagai catatan baru
+    const catatanBaru = {
+      judul: data.judul,
+      tanggal: data.tanggal,
+      transaksi: transaksi,
+      total: total
+    };
+
+    await simpanCatatan(catatanBaru);
+    
+    // Buka catatan yang baru diterima
+    await bukaCatatanPilihan(idCatatanBaru);
+
+    // Hapus file sementara dari cache
+    const cacheNames = await caches.keys();
+
+    for (const namaCache of cacheNames) {
+      const cache = await caches.open(namaCache);
+      await cache.delete(fileURL);
+    }
+
+    await alertCustom(
+      "Berhasil Diterima",
+      "Catatan berhasil diterima dan disimpan sebagai catatan baru di APP CNT."
+    );
+
+  } catch (error) {
+
+    console.error("Gagal memproses file:", error);
+
+    await alertCustom(
+      "Gagal Mengimpor",
+      "File tidak valid atau gagal disimpan. Catatan lama Anda tetap aman."
+    );
+
+  }
+
+}
+
 
 // ===================================
 // INISIALISASI APLIKASI
@@ -1749,6 +1882,9 @@ document.addEventListener("DOMContentLoaded", async function() {
 
     // Buka database
     await bukaDatabaseTransfer();
+    
+    // Periksa apakah ada file catatan yang diterima
+    await prosesFileMasuk();
 
     // Buka catatan terakhir
     await bukaCatatanTerakhir();
